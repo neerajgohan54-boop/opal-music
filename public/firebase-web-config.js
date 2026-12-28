@@ -1,0 +1,2 @@
+// Firebase web config (public identifier, not a server secret).
+window.OPAL_FIREBASE_CONFIG = {"apiKey": "AIzaSyDHUoO_O0Ca9vXty6d0t2XBAItAgbYN1CI", "appId": "1:664763866138:web:ac8ebc08d1990bca31c5a3", "authDomain": "waking-aquifer-sbcxw.firebaseapp.com", "messagingSenderId": "664763866138", "projectId": "waking-aquifer-sbcxw", "projectNumber": "664763866138", "storageBucket": "waking-aquifer-sbcxw.firebasestorage.app", "version": "2", "firestoreDatabaseId": "opal-music-db"};

@@ -1,5 +1,8 @@
 import express from 'express';
 import path from 'node:path';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -25,7 +28,7 @@ app.post("/api/premium/unlock", (req, res) => {
   rec.count += 1; premiumAttempts.set(ip, rec);
   const codes = String(process.env.OPAL_PREMIUM_CODES || "").split(",").map((c) => c.trim()).filter(Boolean);
   const code = String((req.body && req.body.code) || "").trim();
-  if (code && codes.includes(code)) return res.json({ ok: true, premiumUntil: now + 30 * 24 * 60 * 60 * 1000 });
+  if (code && (codes.includes(code) || premiumStore.codes.includes(code))) return res.json({ ok: true, premiumUntil: now + 30 * 24 * 60 * 60 * 1000 });
   return res.status(403).json({ ok: false });
 });
 
@@ -2235,6 +2238,53 @@ app.get('/api/desktop-launcher', (req, res) => {
 });
 
 const publicDir = path.join(__dirname, 'public');
+
+// Premium payment requests: login -> UPI pay -> UTR -> admin approve -> code by email.
+const premiumStoreFile = process.env.OPAL_REQUESTS_FILE || "/tmp/opal-premium-requests.json";
+let premiumStore = { requests: [], codes: [] };
+try { premiumStore = JSON.parse(fs.readFileSync(premiumStoreFile, "utf8")); } catch {}
+if (Array.isArray(premiumStore.requests) === false) premiumStore.requests = [];
+if (Array.isArray(premiumStore.codes) === false) premiumStore.codes = [];
+function savePremiumStore() { try { fs.writeFileSync(premiumStoreFile, JSON.stringify(premiumStore, null, 2)); } catch (e) { console.error("premium store save failed", e.message); } }
+app.use("/api/premium", (req, res, next) => { const o = req.headers.origin || ""; if (o === "https://neerajgohan54-boop.github.io") { res.setHeader("Access-Control-Allow-Origin", o); res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-token"); res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS"); } if (req.method === "OPTIONS") return res.sendStatus(204); next(); });
+const premiumReqAttempts = new Map();
+app.post("/api/premium/request", (req, res) => {
+  const ip = req.ip || "unknown"; const now = Date.now();
+  const rec = premiumReqAttempts.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
+  if (now > rec.resetAt) { rec.count = 0; rec.resetAt = now + 15 * 60 * 1000; }
+  if (rec.count >= 10) return res.status(429).json({ ok: false, error: "too_many_attempts" });
+  rec.count += 1; premiumReqAttempts.set(ip, rec);
+  const email = String((req.body && req.body.email) || "").trim().toLowerCase();
+  const uid = String((req.body && req.body.uid) || "").trim().slice(0, 128);
+  const utr = String((req.body && req.body.utr) || "").trim().toUpperCase();
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) === false) return res.status(400).json({ ok: false, error: "invalid_email" });
+  if (/^[A-Z0-9]{8,24}$/.test(utr) === false) return res.status(400).json({ ok: false, error: "invalid_utr" });
+  if (premiumStore.requests.some((r) => r.utr === utr)) return res.status(409).json({ ok: false, error: "duplicate_utr" });
+  const request = { id: crypto.randomUUID(), email, uid, utr, status: "pending", createdAt: now };
+  premiumStore.requests.push(request); savePremiumStore();
+  return res.json({ ok: true, requestId: request.id, status: "pending" });
+});
+app.post("/api/premium/approve", async (req, res) => {
+  const token = process.env.OPAL_ADMIN_TOKEN || "";
+  if (token === "" || req.headers["x-admin-token"] !== token) return res.status(403).json({ ok: false, error: "forbidden" });
+  const request = premiumStore.requests.find((r) => r.id === String((req.body && req.body.requestId) || ""));
+  if (request === undefined) return res.status(404).json({ ok: false, error: "not_found" });
+  if (request.status === "approved" && request.code) return res.json({ ok: true, code: request.code, email: request.email, emailSent: Boolean(request.emailSent), alreadyApproved: true });
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "OPAL-" + Array.from(crypto.randomBytes(6), (b) => A[b % A.length]).join("");
+  while (premiumStore.codes.includes(code)) code = "OPAL-" + Array.from(crypto.randomBytes(6), (b) => A[b % A.length]).join("");
+  premiumStore.codes.push(code); request.status = "approved"; request.code = code; request.approvedAt = Date.now();
+  let emailSent = false;
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    try {
+      const t = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: Number(process.env.SMTP_PORT || 587) === 465, auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
+      await t.sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to: request.email, subject: "Your Opal Premium unlock code", text: "Thank you for buying Opal Premium.\n\nYour unlock code: " + code + "\n\nUnlock here: https://opal-music-664763866138.asia-south1.run.app/premium.html\nPremium lasts 30 days from unlocking. Support: DM @neeghost on Instagram." });
+      emailSent = true;
+    } catch (e) { console.error("premium email failed", e.message); }
+  } else console.error("premium email not configured: SMTP env missing");
+  request.emailSent = emailSent; savePremiumStore();
+  return res.json({ ok: true, code, email: request.email, emailSent });
+});
 app.use(express.static(publicDir, {
   extensions: ['html'],
   setHeaders: (res, filePath) => {

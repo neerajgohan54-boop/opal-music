@@ -53,3 +53,11 @@ Never commit src/yt-client-config.json, firebase-applet-config.json, or .env. Th
 Premium unlocks Full 3D Liquid Glass graphics and Full Disco mode. Free keeps Low/Medium graphics and all playback. Users DM @neeghost on Instagram with OPAL PREMIUM, pay manually, and receive an unlock code.
 The server checks codes in POST /api/premium/unlock against the OPAL_PREMIUM_CODES environment variable (comma-separated code values). Set OPAL_PREMIUM_CODES in the Cloud Run environment / Antigravity deploy settings. Never commit code values to this repo. On success the browser stores opal_premium_until (30 days) in localStorage.
 This is a manual MVP until Razorpay + Firebase Auth are added. Client-side gating is bypassable by technical users, so treat it as a soft paywall, not DRM.
+
+### Premium payment requests (admin)
+
+Flow: user logs in with Google, pays Rs 50 UPI, submits UTR via POST /api/premium/request. Verify the payment in your UPI app, then approve (generates a code and emails it if SMTP is configured):
+
+    curl -X POST https://opal-music-664763866138.asia-south1.run.app/api/premium/approve -H "Content-Type: application/json" -H "x-admin-token: YOUR_ADMIN_TOKEN" -d "{"requestId":"REQUEST_ID"}"
+
+Admin token is in env OPAL_ADMIN_TOKEN (never commit it). Email needs SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM env vars (free options: Brevo, Resend, or Gmail app password). Without SMTP, approve returns the code in the response and emailSent=false. Requests/codes persist in OPAL_REQUESTS_FILE (default /tmp, lost on instance restart - MVP limit).
