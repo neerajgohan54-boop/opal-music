@@ -42,6 +42,7 @@ Free update flow:
        ./scripts/deploy.sh
 
    This checks the local config files exist, runs npm run build, deploys to Cloud Run (service opal-music, asia-south1) with the existing settings, then checks /api/health.
+   If gcloud prompts to enable Artifact Registry, answer n: on the free Starter-tier project it cannot be enabled, so ask the Antigravity agent in this conversation to deploy the update instead (that is how the current live revisions were deployed). Do not upgrade the project just for this.
 4. Open https://opal-music-664763866138.asia-south1.run.app to verify.
 
 Never commit src/yt-client-config.json, firebase-applet-config.json, or .env. They are gitignored, stay only in Antigravity, and are needed locally for the build. public/app.bundle.js is a build artifact, is gitignored, and is rebuilt by the deploy script. .gcloudignore excludes src/ and the config files from the deploy upload, so the pre-built bundle is what ships.

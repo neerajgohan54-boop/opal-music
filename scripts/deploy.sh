@@ -2,6 +2,7 @@
 # Free manual deploy for Opal to Cloud Run.
 # No auto-deploy: pushing to GitHub does not update the live site.
 # Run ./scripts/deploy.sh from Antigravity to update the live site.
+# Note: gcloud --source may prompt to enable Artifact Registry. On the free Starter-tier project that cannot be enabled, so answer n and ask the Antigravity agent to deploy instead (its deploy path created the current revisions). Do not upgrade just for this.
 # Never commit src/yt-client-config.json or firebase-applet-config.json;
 # they stay local (gitignored) and are only needed for the local build.
 set -euo pipefail
