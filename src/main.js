@@ -42,6 +42,28 @@ import {
 const FULL_SONG_CACHE_KEY = 'opal_full_song_cache_v1';
 const RECENT_SEARCH_KEY = 'opal_recent_searches_v1';
 
+// Opal Premium: Full graphics + Full Disco, ₹50/month (manual unlock code MVP).
+export function isPremium() { try { return Number(localStorage.getItem("opal_premium_until")) > Date.now(); } catch { return false; } }
+function openPremiumModal() {
+  let m = document.getElementById("premium-modal");
+  if (m) { m.style.display = "flex"; return; }
+  m = document.createElement("div"); m.id = "premium-modal";
+  m.setAttribute("style", "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(3,6,16,.72);backdrop-filter:blur(10px);padding:16px");
+  m.innerHTML = '<div style="max-width:440px;width:100%;border-radius:24px;padding:26px;color:#fff;background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.28);box-shadow:0 24px 70px rgba(0,0,0,.5)"><button id="premium-close" aria-label="Close" style="float:right;background:none;border:0;color:#fff;font-size:22px;cursor:pointer">&times;</button><h2 style="margin:0 0 6px">Opal Premium ₹50/month</h2><p style="opacity:.88;line-height:1.5">Unlock <b>Full 3D Liquid Glass graphics</b> and <b>Full Disco mode</b>, plus early access to new visual features. Free keeps Low/Medium graphics and all music playback.</p><p style="line-height:1.5">To get Premium, DM <a href="https://instagram.com/neeghost" target="_blank" rel="noopener" style="color:#9be7ff">@neeghost on Instagram</a> with <b>OPAL PREMIUM</b>. Payment details are shared in DM and you receive an unlock code.</p><form id="premium-form"><input id="premium-code" placeholder="Unlock code" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;margin:8px 0" /><button style="width:100%;padding:12px;border:0;border-radius:12px;background:#fff;color:#111;font-weight:700;cursor:pointer">Unlock Premium</button></form><p id="premium-msg" style="min-height:20px;opacity:.9"></p><p style="font-size:13px;opacity:.75"><a href="/premium.html" style="color:#9be7ff">Premium details</a> &middot; <a href="/terms.html" style="color:#9be7ff">Terms</a> &middot; <a href="/privacy.html" style="color:#9be7ff">Privacy</a></p></div>';
+  document.body.appendChild(m);
+  m.querySelector("#premium-close").onclick = () => { m.style.display = "none"; };
+  m.addEventListener("click", (e) => { if (e.target === m) m.style.display = "none"; });
+  m.querySelector("#premium-form").onsubmit = async (e) => {
+    e.preventDefault(); const msg = m.querySelector("#premium-msg"); msg.textContent = "Checking code...";
+    try {
+      const r = await fetch("/api/premium/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: m.querySelector("#premium-code").value.trim() }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok && d.premiumUntil) { localStorage.setItem("opal_premium_until", String(d.premiumUntil)); msg.textContent = "Premium unlocked for 30 days. Enjoy Full graphics and Disco."; setTimeout(() => location.reload(), 900); }
+      else msg.textContent = "That code did not work. Check it, or DM @neeghost.";
+    } catch { msg.textContent = "Network error. Please try again."; }
+  };
+}
+window.__opalOpenPremium = openPremiumModal;
 function detectDefaultGfxTier() {
   try {
     const saved = localStorage.getItem('opal_gfx_tier');

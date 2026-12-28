@@ -15,6 +15,20 @@ const AUDIUS_ID_REGEX = /^[A-Za-z0-9]{3,20}$/;
 app.disable('x-powered-by');
 app.use(express.json({ limit: '64kb' }));
 
+// Opal Premium unlock (manual-code MVP). Codes live only in env OPAL_PREMIUM_CODES.
+const premiumAttempts = new Map();
+app.post("/api/premium/unlock", (req, res) => {
+  const ip = req.ip || "unknown"; const now = Date.now();
+  const rec = premiumAttempts.get(ip) || { count: 0, resetAt: now + 15 * 60 * 1000 };
+  if (now > rec.resetAt) { rec.count = 0; rec.resetAt = now + 15 * 60 * 1000; }
+  if (rec.count >= 10) return res.status(429).json({ ok: false, error: "too_many_attempts" });
+  rec.count += 1; premiumAttempts.set(ip, rec);
+  const codes = String(process.env.OPAL_PREMIUM_CODES || "").split(",").map((c) => c.trim()).filter(Boolean);
+  const code = String((req.body && req.body.code) || "").trim();
+  if (code && codes.includes(code)) return res.json({ ok: true, premiumUntil: now + 30 * 24 * 60 * 60 * 1000 });
+  return res.status(403).json({ ok: false });
+});
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');

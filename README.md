@@ -47,3 +47,9 @@ Free update flow:
 
 Never commit src/yt-client-config.json, firebase-applet-config.json, or .env. They are gitignored, stay only in Antigravity, and are needed locally for the build. public/app.bundle.js is a build artifact, is gitignored, and is rebuilt by the deploy script. .gcloudignore excludes src/ and the config files from the deploy upload, so the pre-built bundle is what ships.
 
+
+## Opal Premium (₹50/month)
+
+Premium unlocks Full 3D Liquid Glass graphics and Full Disco mode. Free keeps Low/Medium graphics and all playback. Users DM @neeghost on Instagram with OPAL PREMIUM, pay manually, and receive an unlock code.
+The server checks codes in POST /api/premium/unlock against the OPAL_PREMIUM_CODES environment variable (comma-separated code values). Set OPAL_PREMIUM_CODES in the Cloud Run environment / Antigravity deploy settings. Never commit code values to this repo. On success the browser stores opal_premium_until (30 days) in localStorage.
+This is a manual MVP until Razorpay + Firebase Auth are added. Client-side gating is bypassable by technical users, so treat it as a soft paywall, not DRM.
