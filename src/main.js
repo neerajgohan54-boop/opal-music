@@ -44,7 +44,7 @@ const RECENT_SEARCH_KEY = 'opal_recent_searches_v1';
 
 // Opal Premium: Full graphics + Full Disco, ₹50/month (manual unlock code MVP).
 export function isPremium() { try { return Number(localStorage.getItem("opal_premium_until")) > Date.now(); } catch { return false; } }
-function openPremiumModal() {
+function syncPremiumPill() { const pill=document.querySelector('a[href="/premium.html"].pill-btn'); if (pill==null) return; const label=pill.querySelector('.btn-label-desktop'); if (label) label.textContent=isPremium() ? 'Premium active' : 'Premium'; pill.classList.toggle('premium-active', isPremium()); } document.addEventListener('DOMContentLoaded', syncPremiumPill); syncPremiumPill(); function openPremiumModal() {
   let m = document.getElementById("premium-modal");
   if (m) { m.style.display = "flex"; return; }
   m = document.createElement("div"); m.id = "premium-modal";
@@ -68,14 +68,14 @@ window.__opalOpenPremium = openPremiumModal;
 function detectDefaultGfxTier() {
   try {
     const saved = localStorage.getItem('opal_gfx_tier');
-    if (saved === 'low' || saved === 'med' || saved === 'full') return saved;
+    if (saved === 'low' || saved === 'med' || saved === 'full') return saved === 'full' && !isPremium() ? 'med' : saved;
   } catch { /* ignore */ }
   try {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'low';
   } catch { /* ignore */ }
   const isSmallOrMobile = window.innerWidth <= 820 || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
   const lowCores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4;
-  return (isSmallOrMobile || lowCores) ? 'med' : 'full';
+  return (isSmallOrMobile || lowCores || !isPremium()) ? 'med' : 'full';
 }
 
 function loadPersistentFullSongCache() {
@@ -268,7 +268,7 @@ function downloadBlob(blob, filename) {
 // ---- Liquid Glass Shader & Material You Theme Engine ----
 const liquidBg = createLiquidGlassBackground($('liquid-bg'));
 
-function applyGfxTier(tier, save = true) {
+function applyGfxTier(tier, save = true, showUpsell = true) { if (tier === 'full' && !isPremium()) { if (showUpsell) openPremiumModal(); tier = 'med'; }
   const valid = (tier === 'low' || tier === 'med' || tier === 'full') ? tier : 'med';
   state.gfxTier = valid;
   document.documentElement.dataset.gfx = valid;
@@ -5763,7 +5763,7 @@ function applyBtnLayout(layout, persist = true) {
 }
 
 const DISCO_MODES = ['aurora', 'prism', 'pulse', 'club', 'halo'];
-function applyDiscoMode(mode, persist = true) {
+function applyDiscoMode(mode, persist = true) { if (!isPremium()) { closeDiscoFullscreen(); openPremiumModal(); return; }
   const valid = DISCO_MODES.includes(mode) ? mode : 'aurora';
   state.discoMode = valid;
   if (persist) {
@@ -5796,7 +5796,7 @@ function bumpDiscoIdle() {
   }, 3200);
 }
 
-function openDiscoFullscreen() {
+function openDiscoFullscreen() { if (!isPremium()) { openPremiumModal(); return; }
   if (state.spaceOpen) closeSpaceFullscreen();
   const sec = $('disco-fullscreen');
   if (!sec) return;
