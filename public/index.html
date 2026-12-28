@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-surface="3d-glass">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Opal Music" />
+    <meta name="theme-color" content="#061014" id="meta-theme-color" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/ocean-glass.jpg" />
+    <title>Opal — 3D Liquid Glass Music & Listening Parties</title>
+    <meta
+      name="description"
+      content="Interactive 3D liquid glass music player with songs, albums, artworks, full audio streams, YouTube playback, studio WAV downloads, and synced listening parties."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Crisp inline SVG icons bundled via src/icons.js (zero external icon font failure) -->
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Real-time 3D Liquid Glass WebGL Background -->
+    <canvas id="liquid-bg" aria-hidden="true"></canvas>
+
+    <!-- Full-Website Blurred Video/Album Light Canvas + RGB Ambilight -->
+    <img id="ambient-art-bg" class="ambient-art-bg" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="" aria-hidden="true" />
+    <div id="rgb-ambient-layer" class="rgb-ambient-layer" aria-hidden="true">
+      <div class="rgb-beam a"></div>
+      <div class="rgb-beam b"></div>
+      <div class="rgb-edge-glow"></div>
+    </div>
+
+    <!-- Animated Floating Album Artwork Wallpaper Layer -->
+    <div id="artwork-backdrop" class="artwork-backdrop" aria-hidden="true"></div>
+
+    <!-- Floating reaction particles across the stage -->
+    <div id="reaction-layer" aria-hidden="true"></div>
+
+    <!-- Dropzone overlay for local audio files -->
+    <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+      <div class="glass-panel drop-card">
+        <span class="material-symbols-rounded drop-icon">audio_file</span>
+        <p class="drop-title">Drop audio files to play</p>
+        <p class="drop-sub">MP3, WAV, OGG, Opus, M4A/AAC, FLAC, WebM, or AIFF — stays on your device</p>
+      </div>
+    </div>
+
+    <div class="app-shell">
+      <!-- Top Floating Glass Bar -->
+      <header class="topbar glass-panel">
+        <a href="#listen" class="brand" id="brand-home" aria-label="Opal home">
+          <span class="brand-orb" aria-hidden="true">
+            <span class="brand-orb-inner"></span>
+          </span>
+          <span class="brand-text">Opal</span>
+        </a>
+
+        <button
+          type="button"
+          id="topbar-now-playing"
+          class="topbar-np-bubble lyrics-only"
+          title="Live lyrics — tap to open Player or Fullscreen"
+          aria-label="Live rolling lyrics"
+        >
+          <span id="topbar-np-lyric-viewport" class="topbar-np-lyric-viewport" aria-live="polite">
+            <span id="topbar-np-lyric-track" class="topbar-np-lyric-track is-rolling">
+              <span class="topbar-np-lyric-group">
+                <span id="topbar-np-lyric-cur" class="topbar-np-lyric-cur">Cold Wind Blows · Eminem</span>
+                <span class="topbar-np-lyric-sep" aria-hidden="true">·</span>
+                <span id="topbar-np-lyric-next" class="topbar-np-lyric-next">Loading synced lyrics…</span>
+              </span>
+              <span id="topbar-np-lyric-clone" class="topbar-np-lyric-group clone" aria-hidden="true"></span>
+            </span>
+          </span>
+        </button>
+
+        <div class="topbar-actions">
+          <div class="gfx-switcher" id="gfx-switcher" role="group" aria-label="Graphics quality">
+            <button type="button" class="gfx-pill" data-gfx="low" title="Low graphics — fastest &amp; lightest on any device">Low</button>
+            <button type="button" class="gfx-pill" data-gfx="med" title="Balanced glass visuals">Med</button>
+            <button type="button" class="gfx-pill" data-gfx="full" title="Full 3D liquid glass, WebGL shader &amp; RGB beams">Full</button>
+          </div>
+
+          <div class="palette-dots" id="palette-dots" role="group" aria-label="Color theme swatches"></div>
+
+          <div class="surface-switcher" id="surface-switcher" role="group" aria-label="Surface style">
+            <button type="button" class="surface-pill active" data-surface="3d-glass" title="3D Liquid Glass &amp; iridescent bubbles">3D Glass</button>
+            <button type="button" class="surface-pill" data-surface="all-glass" title="Ultra-clear frosted crystal glass">Crystal</button>
+            <button type="button" class="surface-pill" data-surface="flat" title="Clean Material You Flat design (zero blur, fastest)">Flat</button>
+          </div>
+
+          <button
+            type="button"
+            id="disco-btn"
+            class="pill-btn glass-chip disco-pill"
+            title="Fullscreen Disco Album Art &amp; Reactive Lighting (D)"
+            aria-label="Open Disco fullscreen album art mode"
+          >
+            <span class="material-symbols-rounded">sparkles</span>
+            <span class="btn-label-desktop">Disco</span>
+          </button>
+
+          <button
+            type="button"
+            id="get-app-btn"
+            class="pill-btn glass-chip app-dl-pill"
+            title="Install Opal Music on Mac, Windows, Linux, iPhone &amp; Android"
+            aria-label="Get Opal desktop and mobile app"
+          >
+            <span class="material-symbols-rounded">download</span>
+            <span class="btn-label-desktop">App</span>
+          </button>
+
+          <button
+            type="button"
+            id="rgb-toggle-btn"
+            class="pill-btn glass-chip rgb-pill active"
+            title="Toggle full-browser RGB Ambilight"
+            aria-label="Toggle RGB Ambilight"
+          >
+            <span class="rgb-dot" aria-hidden="true"></span>
+            <span class="btn-label-desktop">RGB</span>
+          </button>
+
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="icon-btn glass-chip"
+            title="Toggle daylight / midnight glass"
+            aria-label="Toggle daylight or midnight glass theme"
+          >
+            <span class="material-symbols-rounded" id="theme-toggle-icon">dark_mode</span>
+          </button>
+
+          <button
+            type="button"
+            id="party-pill-btn"
+            class="pill-btn glass-chip party-pill"
+            aria-label="Open listening party"
+          >
+            <span class="party-dot" id="party-status-dot"></span>
+            <span id="party-pill-label">Party</span>
+          </button>
+
+          <button
+            type="button"
+            id="auth-btn"
+            class="pill-btn glass-chip auth-btn"
+            aria-label="Account and sign in"
+          >
+            <span class="material-symbols-rounded" id="auth-btn-icon">account_circle</span>
+            <span id="auth-btn-label" class="btn-label-desktop">Sign in</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- External browser fallback banner when sign-in popup is blocked in iframe -->
+      <div id="auth-fallback-banner" class="glass-panel auth-banner hidden" role="alert">
+        <span class="material-symbols-rounded">open_in_new</span>
+        <span id="auth-fallback-text">Popup sign-in is blocked in this preview window.</span>
+        <a id="auth-fallback-link" href="#" target="_blank" rel="noopener noreferrer" class="pill-btn primary-filled">
+          Open in Browser to Sign In
+        </a>
+        <button type="button" id="auth-fallback-close" class="icon-btn subtle" aria-label="Dismiss sign-in notice">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <!-- YouTube Daily Quota Banner (shown only when quotaExceeded circuit breaker activates) -->
+      <div id="yt-quota-banner" class="glass-panel quota-banner hidden" role="alert">
+        <span class="material-symbols-rounded quota-icon">warning</span>
+        <div class="quota-text">
+          <strong>Daily YouTube search quota reached (resets midnight PT).</strong>
+          <span>Cached tracks, Top Charts, Albums &amp; Full Audius Streams still play right here with zero quota — or connect your own free YouTube API key.</span>
+        </div>
+        <button type="button" id="quota-add-key-btn" class="pill-btn primary-tonal">
+          <span class="material-symbols-rounded">key</span>
+          <span>Add Key</span>
+        </button>
+        <button type="button" id="quota-banner-close" class="icon-btn subtle" aria-label="Dismiss quota notice">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+      </div>
+
+      <!-- Segmented Navigation Bar -->
+      <nav class="nav-rail glass-panel" aria-label="Sections">
+        <button type="button" class="nav-tab active" data-view="listen" id="tab-listen">
+          <span class="material-symbols-rounded">graphic_eq</span>
+          <span>Listen</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="albums" id="tab-albums">
+          <span class="material-symbols-rounded">album</span>
+          <span>Albums</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="trending" id="tab-trending">
+          <span class="material-symbols-rounded">trending_up</span>
+          <span>Top 100</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="flac" id="tab-flac">
+          <span class="material-symbols-rounded">sparkles</span>
+          <span>FLAC</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="youtube" id="tab-youtube">
+          <span class="material-symbols-rounded">play_circle</span>
+          <span>YouTube</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="myfiles" id="tab-myfiles">
+          <span class="material-symbols-rounded">folder_open</span>
+          <span>My Files</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="studio" id="tab-studio">
+          <span class="material-symbols-rounded">download</span>
+          <span>Studio</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="library" id="tab-library">
+          <span class="material-symbols-rounded">library_music</span>
+          <span>Library</span>
+        </button>
+      </nav>
+
+      <!-- Main Workspace -->
+      <main class="main-grid">
+        <!-- Left Primary Stage -->
+        <section class="primary-column">
+          <!-- Compact Search-Focus Bar (shown when search jumps results to top) -->
+          <div id="hero-compact-bar" class="hero-compact-bar glass-panel hidden">
+            <img id="compact-cover" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="" class="compact-cover" />
+            <div class="compact-meta">
+              <strong id="compact-title">Cold Wind Blows</strong>
+              <span id="compact-artist">Eminem</span>
+            </div>
+            <div class="compact-actions">
+              <button type="button" id="compact-play-btn" class="icon-btn primary-filled" aria-label="Play or pause">
+                <span class="material-symbols-rounded" id="compact-play-icon">play_arrow</span>
+              </button>
+              <button type="button" id="compact-next-btn" class="icon-btn glass-chip" aria-label="Next track">
+                <span class="material-symbols-rounded">skip_next</span>
+              </button>
+              <button type="button" id="hero-expand-btn" class="pill-btn glass-chip">
+                <span class="material-symbols-rounded">expand_more</span>
+                <span>Show Player</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero 3D Liquid Glass Player Deck -->
+          <section class="hero-deck glass-panel" id="hero-deck" aria-label="Now playing">
+            <img id="hero-aura-a" class="hero-art-aura a" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="" aria-hidden="true" />
+            <img id="hero-aura-b" class="hero-art-aura b" src="/assets/rose-quartz.jpg" alt="" aria-hidden="true" />
+            <div class="hero-spotlight" id="hero-spotlight" aria-hidden="true"></div>
+            <div class="hero-visual-side" id="hero-visual-side">
+              <!-- Interactive 3D Tilt Prism Cover -->
+              <div class="prism-stage" id="prism-stage">
+                <div class="aurora-ring" aria-hidden="true"></div>
+                <div class="vinyl-halo" id="vinyl-halo" aria-hidden="true"></div>
+                <div class="prism-card" id="prism-card">
+                  <img
+                    id="hero-cover"
+                    src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg"
+                    alt="Current track artwork"
+                    class="prism-cover"
+                  />
+                  <div class="prism-glare" id="prism-glare" aria-hidden="true"></div>
+                  <div class="prism-badge" id="source-badge">
+                    <span class="material-symbols-rounded" id="source-badge-icon">music_note</span>
+                    <span id="source-badge-text">Full Audio</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-controls-side">
+              <div class="track-header">
+                <div class="track-heading-block">
+                  <h1 class="hero-title" id="hero-title">Cold Wind Blows</h1>
+                  <p class="hero-subtitle" id="hero-artist">Eminem · Recovery</p>
+                  <div class="hero-meta-pills">
+                    <div class="bg-play-pill ready" id="bg-play-pill" title="Plays continuously when you switch tabs or lock your screen">
+                      <span class="bg-play-dot"></span>
+                      <span id="bg-play-text">Background play ready</span>
+                    </div>
+                    <button type="button" id="hero-quality-badge" class="quality-badge q-high" title="Audio stream format &amp; bitrate details">
+                      <span id="hero-quality-text">AAC · 256k</span>
+                    </button>
+                    <div class="yt-mode-toggle hidden" id="yt-mode-toggle" role="group" aria-label="Player mode">
+                      <button type="button" class="yt-mode-btn active" data-yt-mode="audio" id="yt-mode-audio">
+                        <span class="material-symbols-rounded">music_note</span>
+                        <span>Audio</span>
+                      </button>
+                      <button type="button" class="yt-mode-btn" data-yt-mode="video" id="yt-mode-video">
+                        <span class="material-symbols-rounded">smart_display</span>
+                        <span>Video</span>
+                      </button>
+                    </div>
+                    <button type="button" class="pill-btn primary-filled full-song-hero-btn hidden" id="play-full-song-btn">
+                      <span class="material-symbols-rounded">play_circle</span>
+                      <span>Play Full Song</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="hero-header-btns">
+                  <button
+                    type="button"
+                    id="popup-player-btn"
+                    class="icon-btn glass-chip"
+                    title="Open Pop-Up / Floating Player"
+                    aria-label="Open Pop-Up Player"
+                  >
+                    <span class="material-symbols-rounded">picture_in_picture_alt</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="fullscreen-btn"
+                    class="icon-btn glass-chip"
+                    title="Space Fullscreen Mode (F)"
+                    aria-label="Open Space Fullscreen Mode"
+                  >
+                    <span class="material-symbols-rounded">fullscreen</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="like-btn"
+                    class="icon-btn glass-chip"
+                  title="Save to library"
+                  aria-label="Save track to library"
+                >
+                  <span class="material-symbols-rounded" id="like-icon">favorite_border</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 12-Mode Live Audio Visualizer / Synced Lyrics Stage -->
+              <div class="spectrum-wrap" id="spectrum-wrap" data-stage-mode="viz">
+                <div class="viz-toolbar">
+                  <div class="stage-mode-bar" id="stage-mode-bar" role="group" aria-label="Stage view">
+                    <button type="button" class="stage-mode-pill active" data-stage-mode="viz">Viz</button>
+                    <button type="button" class="stage-mode-pill" data-stage-mode="both">Both</button>
+                    <button type="button" class="stage-mode-pill" data-stage-mode="lyrics">Lyrics</button>
+                  </div>
+                  <div class="viz-mode-bar" id="viz-mode-bar" role="group" aria-label="Visualizer mode">
+                    <button type="button" class="viz-pill active" data-viz="bars">Bars</button>
+                    <button type="button" class="viz-pill" data-viz="orb">Orb</button>
+                    <button type="button" class="viz-pill" data-viz="wave">Wave</button>
+                    <button type="button" class="viz-pill" data-viz="mirror">Mirror</button>
+                    <button type="button" class="viz-pill" data-viz="galaxy">Galaxy</button>
+                    <button type="button" class="viz-pill" data-viz="space">Space</button>
+                    <button type="button" class="viz-pill" data-viz="earth">Earth</button>
+                    <button type="button" class="viz-pill" data-viz="milkyway">Milky Way</button>
+                    <button type="button" class="viz-pill" data-viz="wormhole">Wormhole</button>
+                    <button type="button" class="viz-pill" data-viz="supernova">Supernova</button>
+                    <button type="button" class="viz-pill" data-viz="helix">Helix</button>
+                    <button type="button" class="viz-pill" data-viz="aurora">Aurora</button>
+                  </div>
+                  <span class="spectrum-caption" id="spectrum-caption">Background-safe audio</span>
+                </div>
+                <canvas id="spectrum-canvas" width="560" height="96" title="Click to switch visualizer mode" aria-label="Audio visualizer"></canvas>
+                <div id="hero-lyrics-panel" class="stage-lyrics-panel" aria-label="Synced lyrics">
+                  <p class="lyric-empty">Synced lyrics load here automatically.</p>
+                </div>
+              </div>
+
+              <!-- Material You Expressive Wavy Scrubber -->
+              <div class="scrubber-block">
+                <canvas id="wavy-scrubber" width="560" height="32" role="slider" tabindex="0" aria-label="Seek track progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+                <div class="time-row">
+                  <span id="time-current" class="mono">0:00</span>
+                  <span id="sync-status-badge" class="sync-status hidden">
+                    <span class="material-symbols-rounded">sync</span>
+                    <span id="sync-status-text">In sync</span>
+                  </span>
+                  <span id="time-total" class="mono">5:04</span>
+                </div>
+              </div>
+
+              <!-- Music Buttons Control Deck (layout switchable: Classic / Compact / Split) -->
+              <div class="hero-btn-deck" id="hero-btn-deck">
+                <div class="transport-row">
+                  <button type="button" id="shuffle-btn" class="icon-btn subtle shuffle-main-btn" title="Shuffle queue (anti-clump)" aria-label="Shuffle queue">
+                    <span class="material-symbols-rounded">shuffle</span>
+                  </button>
+                  <button type="button" id="loop-btn" class="icon-btn subtle" title="Toggle loop" aria-label="Toggle loop">
+                    <span class="material-symbols-rounded">repeat</span>
+                  </button>
+                  <button type="button" id="prev-btn" class="icon-btn glass-chip" title="Previous track" aria-label="Previous track">
+                    <span class="material-symbols-rounded">skip_previous</span>
+                  </button>
+                  <button type="button" id="play-pause-btn" class="play-morph-btn" title="Play or pause (Space)" aria-label="Play">
+                    <span class="material-symbols-rounded" id="play-pause-icon">play_arrow</span>
+                  </button>
+                  <button type="button" id="next-btn" class="icon-btn glass-chip" title="Next track" aria-label="Next track">
+                    <span class="material-symbols-rounded">skip_next</span>
+                  </button>
+                  <button type="button" id="download-btn" class="icon-btn glass-chip" title="Download or export track" aria-label="Download or export track">
+                    <span class="material-symbols-rounded">download</span>
+                  </button>
+                </div>
+
+                <!-- Utility Footer Row -->
+                <div class="utility-row">
+                  <div class="volume-control">
+                    <button type="button" id="mute-btn" class="icon-btn subtle" aria-label="Mute audio">
+                      <span class="material-symbols-rounded" id="volume-icon">volume_up</span>
+                    </button>
+                    <input
+                      id="volume-slider"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value="78"
+                      aria-label="Volume"
+                    />
+                  </div>
+                  <div class="utility-actions">
+                    <div class="btn-layout-bar" id="btn-layout-bar" role="group" aria-label="Music button layout">
+                      <button type="button" class="layout-chip active" data-btn-layout="classic" title="Classic centered buttons">Classic</button>
+                      <button type="button" class="layout-chip" data-btn-layout="compact" title="Compact single-row pill">Compact</button>
+                      <button type="button" class="layout-chip" data-btn-layout="split" title="Split console layout">Split</button>
+                    </div>
+                    <button type="button" id="add-to-queue-btn" class="pill-btn glass-chip">
+                      <span class="material-symbols-rounded">queue_music</span>
+                      <span>Queue</span>
+                    </button>
+                    <button type="button" id="add-to-playlist-btn" class="pill-btn glass-chip">
+                      <span class="material-symbols-rounded">playlist_add</span>
+                      <span>Save</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </section>
+
+          <!-- Prominent Bubble Glass Search Dock right BELOW the Music Player -->
+          <div class="search-dock glass-panel" id="search-dock">
+            <form id="yt-url-form" class="yt-search-form" autocomplete="off">
+              <span class="material-symbols-rounded yt-search-icon" aria-hidden="true">search</span>
+              <input
+                id="yt-url-input"
+                type="text"
+                placeholder="Search any song, artist, or album — or paste a YouTube link…"
+                aria-label="Search music or paste YouTube URL"
+                aria-autocomplete="list"
+                aria-controls="search-suggestions"
+              />
+              <button type="submit" id="yt-load-btn" class="pill-btn primary-filled">
+                <span class="material-symbols-rounded">search</span>
+                <span class="btn-label-desktop">Search</span>
+              </button>
+              <button
+                type="button"
+                id="yt-queue-btn"
+                class="icon-btn glass-chip"
+                title="Add YouTube link to queue"
+                aria-label="Add YouTube link to queue"
+              >
+                <span class="material-symbols-rounded">playlist_add</span>
+              </button>
+              <div id="search-suggestions" class="search-suggestions glass-panel hidden" role="listbox" aria-label="Search suggestions"></div>
+            </form>
+            <div class="quick-search-strip" id="quick-search-strip" aria-label="Quick artist and mood search"></div>
+          </div>
+
+          <!-- View Sections -->
+          <section class="shelf-section" id="view-listen">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title" id="shelf-heading">Songs, Streams &amp; YouTube Music</h2>
+                <p class="section-sub" id="shelf-sub">Play chart songs, free full-length streams, and YouTube official audio right here — switch Audio or Video mode anytime.</p>
+              </div>
+              <div class="shelf-actions-row">
+                <div class="filter-pills" role="tablist" aria-label="Filter tracks">
+                  <button type="button" class="filter-pill active" data-filter="all">All</button>
+                  <button type="button" class="filter-pill" data-filter="songs">Songs</button>
+                  <button type="button" class="filter-pill" data-filter="downloadable">Downloadable</button>
+                  <button type="button" class="filter-pill" data-filter="flac">FLAC</button>
+                  <button type="button" class="filter-pill" data-filter="youtube">YouTube</button>
+                  <button type="button" class="filter-pill" data-filter="local">My Files</button>
+                </div>
+                <button type="button" id="queue-all-btn" class="pill-btn primary-tonal" title="Queue every track shown below">
+                  <span class="material-symbols-rounded">playlist_add</span>
+                  <span>Queue All</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- YouTube Live Search Banner / API Key Helper -->
+            <div id="yt-search-panel" class="glass-panel yt-search-panel hidden"></div>
+
+            <!-- Artist Discography Spotlight Banner (shown when searching an artist) -->
+            <div id="artist-spotlight" class="artist-spotlight glass-panel hidden"></div>
+
+            <!-- Live Top 100 Charts Hero Header (shown on Top 100 view) -->
+            <div id="top100-header" class="top100-header glass-panel hidden"></div>
+
+            <!-- Featured / Search Albums Artwork Carousel -->
+            <div id="albums-showcase" class="albums-showcase hidden">
+              <div class="albums-showcase-head">
+                <h3 class="albums-showcase-title" id="albums-showcase-title">Latest Releases</h3>
+                <button type="button" id="view-all-albums-btn" class="text-btn">See all</button>
+              </div>
+              <div id="albums-row" class="albums-row"></div>
+            </div>
+
+            <!-- Apple Music & Spotify-Style Editorial Playlists -->
+            <div id="editorial-playlists-section" class="editorial-section hidden">
+              <div class="editorial-head">
+                <div>
+                  <h3 class="editorial-title">Editorial Playlists</h3>
+                  <p class="editorial-sub">Curated moods, charts &amp; essentials — tap to open full tracklist</p>
+                </div>
+              </div>
+              <div id="editorial-playlists-grid" class="editorial-grid" aria-label="Editorial playlists"></div>
+            </div>
+
+            <!-- Top Genre Playlists Showcase (14 one-tap genre playlists) -->
+            <div id="genre-playlists-wrap" class="genre-playlists-wrap hidden">
+              <div class="genre-playlists-head">
+                <h3 class="genre-playlists-title">Top Genre Playlists</h3>
+              </div>
+              <div id="genre-playlists-strip" class="genre-playlists-strip" aria-label="Top genre playlists"></div>
+            </div>
+
+            <!-- Genre Filter Strip -->
+            <div class="genre-strip" id="genre-strip" role="tablist" aria-label="Browse by genre"></div>
+
+            <div class="track-grid" id="track-grid"></div>
+
+            <!-- Pagination Controls (Prev / Page Numbers / Next + Load More YT) -->
+            <div id="pagination-bar" class="pagination-bar glass-panel hidden" aria-label="Pagination"></div>
+
+            <!-- Local File Upload Strip -->
+            <div class="upload-strip glass-panel">
+              <div class="upload-strip-info">
+                <span class="material-symbols-rounded upload-strip-icon">cloud_upload</span>
+                <div>
+                  <p class="upload-strip-title">Play &amp; visualize your own music</p>
+                  <p class="upload-strip-sub">Drop MP3, WAV, OGG, Opus, M4A/AAC, FLAC, WebM, or AIFF files anywhere — saved persistently on this device so they stay right here when you return.</p>
+                </div>
+              </div>
+              <label class="pill-btn primary-tonal file-label" for="local-file-input">
+                <span class="material-symbols-rounded">folder_open</span>
+                <span>Choose audio</span>
+              </label>
+              <input id="local-file-input" type="file" accept="audio/*" multiple hidden />
+            </div>
+          </section>
+
+          <!-- Library & Playlists View -->
+          <section class="shelf-section hidden" id="view-library">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Your Library &amp; Playlists</h2>
+                <p class="section-sub">Create custom playlists with any song (YouTube, FLAC, Streams &amp; Local). Sign in to sync favorites across devices.</p>
+              </div>
+              <form id="create-playlist-form" class="inline-form">
+                <input id="new-playlist-name" type="text" placeholder="New playlist name…" maxlength="60" aria-label="New playlist name" />
+                <button type="submit" class="pill-btn primary-filled">
+                  <span class="material-symbols-rounded">add</span>
+                  <span>Create</span>
+                </button>
+              </form>
+            </div>
+            <div id="library-content" class="library-content"></div>
+          </section>
+
+          <!-- Single persistent Official YouTube stream (quiet footer card in Audio mode; cinema top stage in Video mode — zero reload!) -->
+          <div class="yt-frame-wrap yt-stage-card glass-panel hidden" id="yt-frame-wrap">
+            <div class="yt-bezel">
+              <div id="yt-player-host"></div>
+            </div>
+            <div class="yt-frame-meta">
+              <span class="yt-live-label" id="yt-frame-mode">Official Audio Stream</span>
+              <button type="button" id="yt-toggle-prism-btn" class="pill-btn primary-tonal">
+                <span class="material-symbols-rounded">open_in_full</span>
+                <span id="yt-toggle-prism-label">Watch Video on Stage</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Contextual Glass Panel: For You, Queue & Party -->
+        <aside class="side-column glass-panel" aria-label="Recommendations, queue, and listening party">
+          <div class="side-tabs">
+            <button type="button" class="side-tab active" data-side="discover" id="side-tab-discover">
+              <span class="material-symbols-rounded">auto_awesome</span>
+              <span>For You</span>
+            </button>
+            <button type="button" class="side-tab" data-side="queue" id="side-tab-queue">
+              <span class="material-symbols-rounded">queue_music</span>
+              <span>Queue</span>
+              <span class="count-badge" id="queue-count">0</span>
+            </button>
+            <button type="button" class="side-tab" data-side="party" id="side-tab-party">
+              <span class="material-symbols-rounded">group</span>
+              <span>Party</span>
+            </button>
+          </div>
+
+          <!-- For You Smart Discovery Panel (Default Right Hub) -->
+          <div id="side-panel-discover" class="side-panel">
+            <div class="discover-hero-card">
+              <div class="discover-hero-head">
+                <div>
+                  <p class="field-label" style="margin:0">Picked For You</p>
+                  <p class="discover-sub" id="for-you-subtitle">Tuned to your current play, likes &amp; peers</p>
+                </div>
+                <div class="discover-head-btns">
+                  <button type="button" id="for-you-refresh-btn" class="icon-btn glass-chip" title="Refresh smart picks" aria-label="Refresh recommendations">
+                    <span class="material-symbols-rounded">sync</span>
+                  </button>
+                  <button type="button" id="for-you-playmix-btn" class="pill-btn primary-filled" title="Queue all picks &amp; play">
+                    <span class="material-symbols-rounded">play_arrow</span>
+                    <span>Mix</span>
+                  </button>
+                </div>
+              </div>
+              <div id="for-you-taste-chips" class="taste-chip-row" aria-label="Active taste signals"></div>
+            </div>
+
+            <div id="for-you-list" class="for-you-list" aria-live="polite">
+              <p class="discover-empty">Loading personalized picks…</p>
+            </div>
+
+            <button type="button" id="discover-flac-cta" class="flac-promo-card">
+              <span class="flac-badge-pill">FLAC</span>
+              <span class="flac-promo-meta">
+                <strong>Free Lossless Concerts &amp; Albums</strong>
+                <span>Stream &amp; download real 16/24-bit .flac — or drop your own files anywhere.</span>
+              </span>
+              <span class="material-symbols-rounded">chevron_right</span>
+            </button>
+          </div>
+
+          <!-- Party Panel -->
+          <div id="side-panel-party" class="side-panel hidden">
+            <!-- Inactive State: Create or Join -->
+            <div id="party-lobby" class="party-lobby">
+              <div class="party-intro">
+                <div class="party-intro-orb" aria-hidden="true">
+                  <span class="material-symbols-rounded">spatial_audio</span>
+                </div>
+                <h2 class="party-title">Listen together, miles apart</h2>
+                <p class="party-sub">Create a room or enter your friend’s 6-character party code to sync YouTube &amp; Studio playback in real time.</p>
+              </div>
+
+              <form id="join-party-form" class="party-form">
+                <label class="field-label" for="party-code-input">Have a party code?</label>
+                <div class="code-input-row">
+                  <input
+                    id="party-code-input"
+                    type="text"
+                    class="code-input mono"
+                    placeholder="AB12CD"
+                    maxlength="6"
+                    autocomplete="off"
+                    aria-label="6-character party code"
+                  />
+                  <button type="submit" id="join-party-btn" class="pill-btn primary-filled">Join</button>
+                </div>
+              </form>
+
+              <div class="divider-row"><span>or</span></div>
+
+              <form id="create-party-form" class="party-form">
+                <label class="field-label" for="party-name-input">Host a new party</label>
+                <input
+                  id="party-name-input"
+                  type="text"
+                  placeholder="Midnight chill session…"
+                  maxlength="60"
+                  aria-label="Listening party name"
+                />
+                <label class="switch-row">
+                  <span>Allow guests to control playback</span>
+                  <input type="checkbox" id="party-guest-control" checked />
+                  <span class="m3-switch" aria-hidden="true"></span>
+                </label>
+                <button type="submit" id="create-party-btn" class="pill-btn primary-tonal full-width">
+                  <span class="material-symbols-rounded">add_circle</span>
+                  <span>Create party code</span>
+                </button>
+              </form>
+
+              <div id="my-parties-wrap" class="my-parties-wrap hidden">
+                <p class="field-label">Your active rooms</p>
+                <div id="my-parties-list" class="my-parties-list"></div>
+              </div>
+            </div>
+
+            <!-- Active Room State -->
+            <div id="party-active" class="party-active hidden">
+              <div class="room-code-card">
+                <div>
+                  <p class="room-name" id="active-room-name">Listening Party</p>
+                  <p class="room-code mono" id="active-room-code">------</p>
+                </div>
+                <div class="room-code-actions">
+                  <button type="button" id="copy-code-btn" class="icon-btn glass-chip" title="Copy party code" aria-label="Copy party code">
+                    <span class="material-symbols-rounded">content_copy</span>
+                  </button>
+                  <button type="button" id="share-invite-btn" class="icon-btn primary-tonal" title="Copy invite link" aria-label="Copy invite link">
+                    <span class="material-symbols-rounded">share</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="members-bar">
+                <p class="field-label">Listening now (<span id="member-count">1</span>)</p>
+                <div id="member-chips" class="member-chips"></div>
+              </div>
+
+              <div id="host-controls-row" class="host-controls-row hidden">
+                <label class="switch-row">
+                  <span>Guests can control playback</span>
+                  <input type="checkbox" id="active-guest-control" checked />
+                  <span class="m3-switch" aria-hidden="true"></span>
+                </label>
+                <label class="switch-row" style="margin-top:8px">
+                  <span>Lock room (block new joins)</span>
+                  <input type="checkbox" id="active-room-lock" />
+                  <span class="m3-switch" aria-hidden="true"></span>
+                </label>
+              </div>
+
+              <!-- Quick Full-Screen Emoji Reactions -->
+              <div class="reaction-strip" aria-label="Send live reaction">
+                <button type="button" class="emoji-btn" data-emoji="❤️" aria-label="Send heart">❤️</button>
+                <button type="button" class="emoji-btn" data-emoji="🔥" aria-label="Send fire">🔥</button>
+                <button type="button" class="emoji-btn" data-emoji="✨" aria-label="Send sparkles">✨</button>
+                <button type="button" class="emoji-btn" data-emoji="🚀" aria-label="Send rocket">🚀</button>
+                <button type="button" class="emoji-btn" data-emoji="🎧" aria-label="Send headphones">🎧</button>
+                <button type="button" class="emoji-btn" data-emoji="💃" aria-label="Send dancer">💃</button>
+                <button type="button" class="emoji-btn" data-emoji="🌌" aria-label="Send galaxy">🌌</button>
+                <button type="button" class="emoji-btn" data-emoji="⚡" aria-label="Send lightning">⚡</button>
+              </div>
+
+              <!-- Live Party Activities (synced via existing party chat/reaction rules) -->
+              <div class="party-activities-bar" aria-label="Party activities">
+                <button type="button" class="activity-btn" id="act-vibe-poll">
+                  <span class="material-symbols-rounded">poll</span>
+                  <span>Vibe Poll</span>
+                </button>
+                <button type="button" class="activity-btn" id="act-beat-drop">
+                  <span class="material-symbols-rounded">rocket_launch</span>
+                  <span>Beat Drop</span>
+                </button>
+                <button type="button" class="activity-btn" id="act-roulette">
+                  <span class="material-symbols-rounded">casino</span>
+                  <span>Song Roulette</span>
+                </button>
+                <button type="button" class="activity-btn" id="act-trivia">
+                  <span class="material-symbols-rounded">celebration</span>
+                  <span>Icebreaker</span>
+                </button>
+              </div>
+
+              <!-- Live Distance Chat -->
+              <div class="party-chat">
+                <div id="party-messages" class="party-messages" aria-live="polite"></div>
+                <form id="party-chat-form" class="chat-form">
+                  <input id="party-chat-input" type="text" placeholder="Say something to the room…" maxlength="160" aria-label="Send message to party" />
+                  <button type="submit" class="icon-btn primary-filled" aria-label="Send message">
+                    <span class="material-symbols-rounded">send</span>
+                  </button>
+                </form>
+              </div>
+
+              <button type="button" id="leave-party-btn" class="pill-btn subtle full-width leave-btn">
+                <span class="material-symbols-rounded">logout</span>
+                <span>Leave party</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Queue Panel -->
+          <div id="side-panel-queue" class="side-panel hidden">
+            <div class="queue-header">
+              <div class="queue-title-wrap">
+                <p class="field-label" id="queue-scope-label">Up Next Queue</p>
+                <p class="queue-sub-label" id="queue-scope-sub">Auto-queues related music when you play a song</p>
+              </div>
+              <div class="queue-header-actions">
+                <button type="button" id="auto-radio-btn" class="auto-radio-pill active" title="Automatically queue related music for each song">
+                  <span class="material-symbols-rounded">auto_awesome</span>
+                  <span>Auto</span>
+                </button>
+                <button type="button" id="queue-more-similar-btn" class="queue-mini-pill" title="Add 5 songs like the current track">
+                  <span>+5 Like</span>
+                </button>
+                <button type="button" id="queue-random-mix-btn" class="queue-mini-pill" title="Fill queue with random songs across the catalog">
+                  <span>Random</span>
+                </button>
+                <button type="button" id="shuffle-queue-btn" class="text-btn" title="Shuffle queue">
+                  <span class="material-symbols-rounded" style="font-size:16px">shuffle</span>
+                </button>
+                <button type="button" id="clear-queue-btn" class="text-btn">Clear</button>
+              </div>
+            </div>
+            <input id="queue-filter-input" class="queue-filter-input" type="text" placeholder="Filter queue by song or artist…" aria-label="Filter queue" />
+            <div id="queue-list" class="queue-list"></div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Download & Export Glass Sheet Modal -->
+    <div id="download-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="download-modal-title">
+      <div class="modal-card glass-panel">
+        <div class="modal-header">
+          <h3 id="download-modal-title" class="modal-title">Download &amp; Export</h3>
+          <button type="button" class="icon-btn subtle" data-close-modal="download-modal" aria-label="Close download options">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div id="download-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Save to Playlist Modal -->
+    <div id="playlist-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="playlist-modal-title">
+      <div class="modal-card glass-panel">
+        <div class="modal-header">
+          <h3 id="playlist-modal-title" class="modal-title">Save to Playlist</h3>
+          <button type="button" class="icon-btn subtle" data-close-modal="playlist-modal" aria-label="Close playlist picker">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div id="playlist-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Album Tracklist Glass Drawer Modal -->
+    <div id="album-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="album-modal-title">
+      <div class="modal-card album-modal-card glass-panel">
+        <button type="button" class="icon-btn glass-chip album-modal-close" data-close-modal="album-modal" aria-label="Close album">
+          <span class="material-symbols-rounded">close</span>
+        </button>
+        <div id="album-modal-hero" class="album-hero-banner"></div>
+        <div id="album-modal-tracks" class="album-tracks-scroll"></div>
+      </div>
+    </div>
+
+    <!-- Interactive Account & Sign-In Glass Modal -->
+    <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-card glass-panel">
+        <div class="modal-header">
+          <h3 id="auth-modal-title" class="modal-title">Your Opal Account</h3>
+          <button type="button" class="icon-btn subtle" data-close-modal="auth-modal" aria-label="Close account modal">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div id="auth-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Desktop & Mobile App Download / Install Modal -->
+    <div id="get-app-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="get-app-modal-title">
+      <div class="modal-card glass-panel">
+        <div class="modal-header">
+          <h3 id="get-app-modal-title" class="modal-title">Get Opal Music App</h3>
+          <button type="button" class="icon-btn subtle" data-close-modal="get-app-modal" aria-label="Close app download modal">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div id="get-app-modal-body" class="modal-body">
+          <p style="margin:0 0 12px;font-size:13px;color:var(--text-secondary)">
+            Install Opal Music directly on <strong>Android (.apk)</strong>, <strong>any Linux distro</strong>, <strong>macOS</strong>, or <strong>Windows</strong> — your uploaded songs stay saved locally inside Opal!
+          </p>
+          <button type="button" id="pwa-install-btn" class="pill-btn primary-filled full-width hidden" style="margin-bottom:12px">
+            <span class="material-symbols-rounded">download</span>
+            <span>Install Opal App Now (One Click)</span>
+          </button>
+          <div class="app-os-grid">
+            <a href="/api/desktop-launcher?os=android-apk" class="app-os-card glass-panel is-apk" download="Opal-Music.apk">
+              <span class="app-os-badge apk-badge">Android · .APK</span>
+              <strong>Download Opal-Music.apk</strong>
+              <span>Signed native WebView APK (13 KB, fullscreen, uploads &amp; downloads)</span>
+            </a>
+            <a href="/api/desktop-launcher?os=linux" class="app-os-card glass-panel is-linux" download="Opal-Music-Linux.sh">
+              <span class="app-os-badge linux-badge">Linux · All Distros</span>
+              <strong>Opal-Music-Linux.sh</strong>
+              <span>Ubuntu, Debian, Fedora, Arch, Manjaro, openSUSE &amp; app menu entry</span>
+            </a>
+            <a href="/api/desktop-launcher?os=mac" class="app-os-card glass-panel" download="Opal-Music-Mac.command">
+              <span class="app-os-badge">macOS</span>
+              <strong>Mac Launcher (.command)</strong>
+              <span>Standalone window launcher (Safari: File → Add to Dock)</span>
+            </a>
+            <a href="/api/desktop-launcher?os=win" class="app-os-card glass-panel" download="Opal-Music-Windows.bat">
+              <span class="app-os-badge">Windows</span>
+              <strong>Windows Launcher (.bat)</strong>
+              <span>Standalone Edge/Chrome app window launcher</span>
+            </a>
+          </div>
+          <div class="linux-cmd-box">
+            <div class="linux-cmd-head">
+              <strong>One-line Linux install command (all distros)</strong>
+              <button type="button" id="copy-linux-cmd-btn" class="linux-copy-btn">
+                <span class="material-symbols-rounded" style="font-size:14px">content_copy</span>
+                <span>Copy</span>
+              </button>
+            </div>
+            <code id="linux-install-cmd" class="linux-cmd-code">curl -fsSL https://opal-music-664763866138.asia-south1.run.app/api/desktop-launcher?os=linux | bash</code>
+          </div>
+          <div class="modal-note" style="margin-top:12px">
+            <strong>Need a signed native <code>.dmg</code> or <code>.exe</code> installer?</strong><br />
+            macOS <code>.dmg</code> and Windows <code>.exe</code> binaries cannot be compiled or signed in this Linux cloud environment. Grab the ready Electron wrapper files below and build locally on your Mac or PC with <code>npm install &amp;&amp; npm run build:mac</code> (or <code>build:win</code> / <code>build:linux</code>):
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+              <a href="/api/desktop-launcher?os=electron-pkg" class="pill-btn glass-chip" download="package.json">package.json</a>
+              <a href="/api/desktop-launcher?os=electron-main" class="pill-btn glass-chip" download="main.js">main.js</a>
+            </div>
+          </div>
+          <p style="margin:10px 0 0;font-size:11.5px;color:var(--text-muted)">
+            <strong>Android tip:</strong> Enable “Install unknown apps” if prompted when opening <code>Opal-Music.apk</code>. <strong>iPhone / Safari:</strong> Tap Share → <em>Add to Home Screen</em>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Draggable Floating Pop-Up Player (fallback when browser lacks Document PiP) -->
+    <div id="floating-popup-player" class="floating-popup-player glass-panel hidden" role="region" aria-label="Pop-up music player">
+      <div class="popup-drag-bar" id="popup-drag-handle">
+        <span style="display:inline-flex;align-items:center;gap:4px">
+          <span class="material-symbols-rounded" style="font-size:15px">drag_indicator</span>
+          <span>Opal Mini Pop-Up</span>
+        </span>
+        <button type="button" id="popup-close-btn" class="icon-btn subtle" style="width:26px;height:26px" aria-label="Close pop-up player">
+          <span class="material-symbols-rounded" style="font-size:16px">close</span>
+        </button>
+      </div>
+      <div class="popup-body-row">
+        <img id="popup-cover" class="popup-cover" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="" />
+        <div class="popup-meta">
+          <p id="popup-title" class="popup-title">Cold Wind Blows</p>
+          <p id="popup-artist" class="popup-artist">Eminem</p>
+        </div>
+      </div>
+      <div class="popup-progress" id="popup-progress-track">
+        <div id="popup-progress-fill" class="popup-progress-fill"></div>
+      </div>
+      <div class="popup-controls">
+        <button type="button" id="popup-like-btn" class="icon-btn subtle" style="width:34px;height:34px" aria-label="Like">
+          <span class="material-symbols-rounded" id="popup-like-icon">favorite_border</span>
+        </button>
+        <button type="button" id="popup-prev-btn" class="icon-btn subtle" style="width:34px;height:34px" aria-label="Previous">
+          <span class="material-symbols-rounded">skip_previous</span>
+        </button>
+        <button type="button" id="popup-play-btn" class="mini-play-btn" aria-label="Play or pause">
+          <span class="material-symbols-rounded" id="popup-play-icon">play_arrow</span>
+        </button>
+        <button type="button" id="popup-next-btn" class="icon-btn subtle" style="width:34px;height:34px" aria-label="Next">
+          <span class="material-symbols-rounded">skip_next</span>
+        </button>
+        <button type="button" id="popup-fs-btn" class="icon-btn subtle" style="width:34px;height:34px" aria-label="Open Space Fullscreen">
+          <span class="material-symbols-rounded">fullscreen</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Native iPhone / Mobile Floating Liquid Glass Bottom Tab Bar -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav glass-panel" aria-label="Mobile navigation">
+      <button type="button" class="mobile-nav-btn active" data-mob-nav="listen">
+        <span class="material-symbols-rounded">graphic_eq</span>
+        <span>Listen</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mob-nav="flac">
+        <span class="material-symbols-rounded">sparkles</span>
+        <span>FLAC</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mob-nav="trending">
+        <span class="material-symbols-rounded">trending_up</span>
+        <span>Top 100</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mob-nav="party">
+        <span class="material-symbols-rounded">group</span>
+        <span>Party</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mob-nav="library">
+        <span class="material-symbols-rounded">library_music</span>
+        <span>Library</span>
+      </button>
+    </nav>
+
+    <!-- Floating Glossy Mini-Player Dock (slides in when scrolling past the stage) -->
+    <div id="mini-player" class="mini-player glass-panel" aria-label="Mini player">
+      <div class="mini-progress-track" id="mini-progress-track" role="slider" tabindex="0" aria-label="Seek track">
+        <div id="mini-progress-fill" class="mini-progress-fill"></div>
+      </div>
+      <img id="mini-cover" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="" class="mini-cover" />
+      <div class="mini-meta" id="mini-scroll-top" role="button" tabindex="0" title="Back to player stage">
+        <p id="mini-title" class="mini-title">Cold Wind Blows</p>
+        <p class="mini-artist"><span id="mini-artist">Eminem</span> · <span id="mini-time" class="mono">0:00</span> <span id="mini-quality-chip" class="quality-chip-inline">AAC</span></p>
+      </div>
+      <div class="mini-controls">
+        <button type="button" id="mini-like-btn" class="icon-btn subtle" title="Save to Favorites" aria-label="Save to Favorites">
+          <span class="material-symbols-rounded" id="mini-like-icon">favorite_border</span>
+        </button>
+        <button type="button" id="mini-shuffle-btn" class="icon-btn subtle mini-desktop-only" title="Shuffle queue" aria-label="Shuffle queue">
+          <span class="material-symbols-rounded">shuffle</span>
+        </button>
+        <button type="button" id="mini-prev-btn" class="icon-btn subtle" aria-label="Previous track">
+          <span class="material-symbols-rounded">skip_previous</span>
+        </button>
+        <button type="button" id="mini-play-btn" class="mini-play-btn" aria-label="Play or pause">
+          <span class="material-symbols-rounded" id="mini-play-icon">play_arrow</span>
+        </button>
+        <button type="button" id="mini-next-btn" class="icon-btn subtle" aria-label="Next track">
+          <span class="material-symbols-rounded">skip_next</span>
+        </button>
+        <button type="button" id="mini-loop-btn" class="icon-btn subtle mini-desktop-only" title="Toggle loop" aria-label="Toggle loop">
+          <span class="material-symbols-rounded">repeat</span>
+        </button>
+        <button type="button" id="mini-popup-btn" class="icon-btn subtle mini-desktop-only" title="Open Pop-Up Player" aria-label="Open Pop-Up Player">
+          <span class="material-symbols-rounded">picture_in_picture_alt</span>
+        </button>
+        <button type="button" id="mini-fs-btn" class="icon-btn subtle" title="Space Fullscreen Mode (F)" aria-label="Space Fullscreen"><span class="material-symbols-rounded">fullscreen</span></button>
+        <button type="button" id="mini-viz-btn" class="icon-btn subtle mini-desktop-only" title="Cycle visualizer mode" aria-label="Cycle visualizer">
+          <span class="material-symbols-rounded">equalizer</span>
+        </button>
+        <button type="button" id="mini-download-btn" class="icon-btn subtle mini-desktop-only" title="Download & export formats" aria-label="Download options">
+          <span class="material-symbols-rounded">download</span>
+        </button>
+        <button type="button" id="mini-queue-btn" class="icon-btn subtle" title="Open Up Next Queue" aria-label="Open Queue">
+          <span class="material-symbols-rounded">queue_music</span>
+        </button>
+        <div class="mini-vol-wrap mini-desktop-only">
+          <button type="button" id="mini-mute-btn" class="icon-btn subtle" aria-label="Mute">
+            <span class="material-symbols-rounded" id="mini-vol-icon">volume_up</span>
+          </button>
+          <input id="mini-vol-slider" type="range" min="0" max="100" value="78" aria-label="Mini player volume" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Hypnotic Borderless Deep-Space Fullscreen Music Experience -->
+    <section id="space-fullscreen" class="space-fullscreen hidden" data-layout="center" data-stage-mode="viz" aria-label="Fullscreen space player" aria-hidden="true">
+      <canvas id="space-viz-canvas" aria-hidden="true"></canvas>
+
+      <div class="space-topbar">
+        <div class="space-palette-chip" title="Live colors extracted from album artwork">
+          <span class="space-swatch" id="space-sw-1"></span>
+          <span class="space-swatch" id="space-sw-2"></span>
+          <span class="space-swatch" id="space-sw-3"></span>
+          <span>Art Color Sync</span>
+        </div>
+        <div class="space-top-actions">
+          <button type="button" id="space-stage-mode-btn" class="space-ghost-pill" title="Switch between Visualizer, Both, or Lyrics">
+            <span class="material-symbols-rounded">music_note</span>
+            <span id="space-stage-mode-label">Viz</span>
+          </button>
+          <button type="button" id="space-viz-btn" class="space-ghost-pill" title="Switch deep-space visualizer (V)">
+            <span class="material-symbols-rounded">sparkles</span>
+            <span id="space-viz-label">Space</span>
+          </button>
+          <button type="button" id="space-layout-btn" class="space-ghost-pill" title="Switch music layout">
+            <span class="material-symbols-rounded">view_quilt</span>
+            <span id="space-layout-label">Center</span>
+          </button>
+          <button type="button" id="space-exit-btn" class="space-ghost-pill" title="Exit fullscreen (Esc)">
+            <span class="material-symbols-rounded">fullscreen_exit</span>
+            <span>Exit</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="space-stage" id="space-stage">
+        <div class="space-art-wrap" id="space-art-wrap">
+          <div class="space-vinyl" id="space-vinyl" aria-hidden="true"></div>
+          <img id="space-cover" class="space-cover" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="Now playing album artwork" />
+        </div>
+
+        <div class="space-info-col">
+          <p class="space-eyebrow" id="space-eyebrow">NOW PLAYING · SPACE AUDIO</p>
+          <h2 class="space-title" id="space-title">Cold Wind Blows</h2>
+          <p class="space-artist" id="space-artist">Eminem</p>
+
+          <div id="space-lyrics-panel" class="stage-lyrics-panel space-lyrics-panel" aria-label="Fullscreen synced lyrics">
+            <p class="lyric-empty">Synced lyrics load here automatically.</p>
+          </div>
+
+          <div class="space-scrubber-wrap">
+            <div class="space-scrubber" id="space-scrubber" role="slider" tabindex="0" aria-label="Seek track">
+              <div class="space-scrubber-fill" id="space-scrubber-fill"></div>
+            </div>
+            <div class="space-times mono">
+              <span id="space-time-cur">0:00</span>
+              <span id="space-time-tot">5:04</span>
+            </div>
+          </div>
+
+          <div class="space-transport">
+            <button type="button" id="space-shuffle-btn" class="space-ghost-icon" aria-label="Shuffle queue">
+              <span class="material-symbols-rounded">shuffle</span>
+            </button>
+            <button type="button" id="space-prev-btn" class="space-ghost-icon lg" aria-label="Last song">
+              <span class="material-symbols-rounded">skip_previous</span>
+            </button>
+            <button type="button" id="space-play-btn" class="space-play-orb" aria-label="Play or pause">
+              <span class="material-symbols-rounded" id="space-play-icon">play_arrow</span>
+            </button>
+            <button type="button" id="space-next-btn" class="space-ghost-icon lg" aria-label="Next song">
+              <span class="material-symbols-rounded">skip_next</span>
+            </button>
+            <button type="button" id="space-loop-btn" class="space-ghost-icon" aria-label="Toggle loop">
+              <span class="material-symbols-rounded">repeat</span>
+            </button>
+            <button type="button" id="space-like-btn" class="space-ghost-icon" aria-label="Save to Favorites">
+              <span class="material-symbols-rounded" id="space-like-icon">favorite_border</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ultra-Minimal Fullscreen Disco Album Art & Next-Level Reactive Lighting Stage -->
+    <section id="disco-fullscreen" class="disco-fullscreen hidden" data-disco-mode="aurora" data-disco-lyrics="off" aria-label="Disco fullscreen album art mode" aria-hidden="true">
+      <div class="disco-stage-bg" aria-hidden="true">
+        <img id="disco-bg-art" class="disco-bg-art" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="" />
+        <canvas id="disco-canvas" class="disco-canvas"></canvas>
+        <div class="disco-conic a"></div>
+        <div class="disco-conic b"></div>
+        <div class="disco-laser l1"></div>
+        <div class="disco-laser l2"></div>
+        <div class="disco-floor-glow"></div>
+      </div>
+
+      <div class="disco-controls">
+        <div class="disco-mode-pills" id="disco-mode-pills" role="group" aria-label="Lighting mood">
+          <button type="button" class="disco-mode-pill active" data-disco-mode="aurora">Aurora</button>
+          <button type="button" class="disco-mode-pill" data-disco-mode="prism">Prism</button>
+          <button type="button" class="disco-mode-pill" data-disco-mode="pulse">Pulse</button>
+          <button type="button" class="disco-mode-pill" data-disco-mode="club">Club</button>
+          <button type="button" class="disco-mode-pill" data-disco-mode="halo">Halo</button>
+        </div>
+        <button type="button" id="disco-lyric-btn" class="disco-mode-pill disco-lyric-toggle" title="Toggle subtle lyric whisper">
+          Lyrics
+        </button>
+        <button type="button" id="disco-exit-btn" class="disco-exit-pill" title="Exit Disco mode (Esc)" aria-label="Exit Disco mode">
+          <span class="material-symbols-rounded">fullscreen_exit</span>
+        </button>
+      </div>
+
+      <button type="button" id="disco-art-btn" class="disco-art-frame" title="Tap album art to Play / Pause" aria-label="Play or pause">
+        <span class="disco-halo-ring r1" aria-hidden="true"></span>
+        <span class="disco-halo-ring r2" aria-hidden="true"></span>
+        <img id="disco-cover" class="disco-cover" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="Now playing album artwork" />
+      </button>
+
+      <p id="disco-lyric-line" class="disco-lyric-line" aria-live="polite"></p>
+    </section>
+
+    <!-- Toast Notifications -->
+    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+    <script type="module" src="/app.bundle.js"></script>
+  </body>
+</html>

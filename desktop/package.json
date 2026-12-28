@@ -1,0 +1,32 @@
+{
+  "name": "opal-music-desktop",
+  "version": "1.0.0",
+  "description": "Opal Music standalone desktop app for macOS, Windows & Linux",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:mac": "electron-builder --mac dmg zip",
+    "build:win": "electron-builder --win nsis portable",
+    "build:linux": "electron-builder --linux AppImage deb"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.opalmusic.desktop",
+    "productName": "Opal Music",
+    "mac": {
+      "category": "public.app-category.music",
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "linux": {
+      "category": "Audio",
+      "target": ["AppImage", "deb"]
+    }
+  }
+}

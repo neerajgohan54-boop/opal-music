@@ -1,0 +1,17 @@
+{
+  "name": "opal-music",
+  "version": "1.0.0",
+  "description": "Interactive 3D liquid glass music player with YouTube playback, studio audio downloads, and synced global listening parties.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --minify --outfile=public/app.bundle.js --loader:.json=json",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase": "^11.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

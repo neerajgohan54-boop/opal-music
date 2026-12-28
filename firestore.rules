@@ -1,0 +1,395 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// 1. /partyRooms/{roomCode} (ID: 6-char uppercase alphanumeric ^[A-Z0-9]{6}$)
+//    - code: string (6 chars, matches roomCode, immutable)
+//    - name: string (1..60, non-whitespace)
+//    - hostId: string (1..128, UID, immutable)
+//    - hostName: string (1..40, non-whitespace, matches host profile name on create, immutable)
+//    - allowGuestControl: bool
+//    - isLocked: bool
+//    - memberIds: list of unique UIDs (<= 25)
+//    - memberProfiles: map keyed by UID -> { name, color } (keys == memberIds)
+//    - currentTrack: null or validated track map
+//    - isPlaying: bool (must be false when currentTrack == null)
+//    - positionSec: number (0..86400)
+//    - stateUpdatedAt: timestamp (== request.time whenever playback fields change; unchanged otherwise)
+//    - updatedBy: string (1..128, UID == request.auth.uid on write)
+//    - createdAt: timestamp (== request.time on create, immutable)
+//    - updatedAt: timestamp (== request.time on write)
+//
+// 2. /partyRooms/{roomCode}/queue/{itemId}
+//    - track: validated track map (with source/youtubeId coupling)
+//    - addedBy: string (1..128, UID == request.auth.uid)
+//    - createdAt: timestamp (== request.time; epoch-guarded against orphaned docs)
+//
+// 3. /partyRooms/{roomCode}/events/{eventId}
+//    - senderId: string (1..128, UID == request.auth.uid)
+//    - senderName: string (1..40, matches memberProfiles[uid].name)
+//    - kind: 'reaction' | 'chat'
+//    - value: string (1..160, non-whitespace; reactions <= 12)
+//    - createdAt: timestamp (== request.time; epoch-guarded against orphaned docs)
+//
+// 4. /savedTracks/{trackId} (ID: <ownerId>_<24-lowercase-hex>)
+//    - ownerId: string (1..128, UID, immutable)
+//    - trackKey: string (1..80, immutable)
+//    - source: 'youtube' | 'studio' (youtube requires youtubeId; studio forbids youtubeId)
+//    - title: string (1..140, non-whitespace)
+//    - artist: string (1..80, non-whitespace)
+//    - youtubeId: optional string (11-char YouTube ID)
+//    - cover: string (/assets/ or https://, <= 300, no traversal/whitespace)
+//    - duration: number (0..86400)
+//    - seedHex: string (#RRGGBB)
+//    - createdAt: timestamp (== request.time on create, immutable)
+//
+// 5. /playlists/{playlistId}
+//    - ownerId: string (1..128, UID, immutable)
+//    - name: string (1..60, non-whitespace)
+//    - createdAt: timestamp (== request.time on create, immutable)
+//    - updatedAt: timestamp (== request.time on write)
+//
+// 6. /playlists/{playlistId}/tracks/{trackId}
+//    - ownerId: string (1..128, UID matching both parent playlist owner and resource.data.ownerId)
+//    - track: validated track map
+//    - createdAt: timestamp (== request.time)
+//
+// Access Matrix:
+// - /partyRooms/{roomCode}:
+//     get: authenticated member, host, or any authenticated user when isLocked == false (no PII stored)
+//     list: authenticated user where request.auth.uid in resource.data.memberIds
+//     create: authenticated host (hostId == uid, memberIds == [uid], hostName == profile name)
+//     update: active host (cannot add third-party UIDs or alter guest profiles),
+//             self-join (if unlocked OR host rejoining own room),
+//             self-leave (removes only own UID & profile),
+//             member playback control when allowGuestControl == true
+//     delete: host only
+// - /partyRooms/{roomCode}/queue/{itemId}:
+//     get, list: authenticated room member, resource.createdAt >= room.createdAt (blocks orphaned doc reads)
+//     create: authenticated room member (addedBy == uid, validated track)
+//     delete: current-epoch doc only; host, guest with allowGuestControl, or item creator
+//     update: denied
+// - /partyRooms/{roomCode}/events/{eventId}:
+//     get, list: authenticated room member, resource.createdAt >= room.createdAt (blocks orphaned doc reads)
+//     create: authenticated room member (senderId == uid, senderName == memberProfiles[uid].name)
+//     delete: room host only on current-epoch docs (moderation)
+//     update: denied
+// - /savedTracks/{trackId}: owner only; create enforces <uid>_<24-hex>; update denied
+// - /playlists/{playlistId} & /tracks/{trackId}: owner only (subcollection also enforces resource.data.ownerId == uid)
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function hasText(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen && val.matches(".*\\S.*");
+    }
+
+    function isValidCover(cover) {
+      return cover is string
+        && cover.size() >= 1
+        && cover.size() <= 300
+        && (
+          (cover.matches("^/assets/[A-Za-z0-9._/-]{1,292}$") && !cover.matches(".*[.][.].*"))
+          || cover.matches("^https://[^\\s\"'<>]{1,292}$")
+        );
+    }
+
+    function isValidTrackMap(t) {
+      return t is map
+        && t.keys().hasAll(['trackKey', 'source', 'title', 'artist', 'cover', 'duration', 'isLive', 'bpm', 'seedHex'])
+        && t.keys().hasOnly(['trackKey', 'source', 'title', 'artist', 'cover', 'youtubeId', 'duration', 'isLive', 'bpm', 'seedHex'])
+        && hasText(t.trackKey, 80)
+        && t.source in ['youtube', 'studio']
+        && hasText(t.title, 140)
+        && hasText(t.artist, 80)
+        && (!('youtubeId' in t) || (t.youtubeId is string && t.youtubeId.matches("^[A-Za-z0-9_-]{11}$")))
+        && (t.source != 'youtube' || 'youtubeId' in t)
+        && (t.source != 'studio' || !('youtubeId' in t))
+        && isValidCover(t.cover)
+        && t.duration is number && t.duration >= 0 && t.duration <= 86400
+        && t.isLive is bool
+        && t.bpm is number && t.bpm >= 30 && t.bpm <= 260
+        && t.seedHex is string && t.seedHex.matches("^#[0-9A-Fa-f]{6}$");
+    }
+
+    function isValidMemberProfile(p) {
+      return p is map
+        && p.keys().hasAll(['name', 'color'])
+        && p.keys().hasOnly(['name', 'color'])
+        && hasText(p.name, 40)
+        && p.color is string && p.color.matches("^#[0-9A-Fa-f]{6}$");
+    }
+
+    function isValidPartyRoom(data, roomCode) {
+      return roomCode.matches("^[A-Z0-9]{6}$")
+        && data.keys().hasAll([
+          'code', 'name', 'hostId', 'hostName', 'allowGuestControl', 'isLocked',
+          'memberIds', 'memberProfiles', 'currentTrack', 'isPlaying',
+          'positionSec', 'stateUpdatedAt', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'name', 'hostId', 'hostName', 'allowGuestControl', 'isLocked',
+          'memberIds', 'memberProfiles', 'currentTrack', 'isPlaying',
+          'positionSec', 'stateUpdatedAt', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.code == roomCode
+        && hasText(data.name, 60)
+        && hasText(data.hostId, 128)
+        && hasText(data.hostName, 40)
+        && data.allowGuestControl is bool
+        && data.isLocked is bool
+        && data.memberIds is list && data.memberIds.size() <= 25
+        && data.memberIds.size() == data.memberIds.toSet().size()
+        && data.memberProfiles is map
+        && data.memberProfiles.keys().toSet() == data.memberIds.toSet()
+        && (data.currentTrack == null || isValidTrackMap(data.currentTrack))
+        && (data.currentTrack != null || data.isPlaying == false)
+        && data.isPlaying is bool
+        && data.positionSec is number && data.positionSec >= 0 && data.positionSec <= 86400
+        && data.stateUpdatedAt is timestamp
+        && hasText(data.updatedBy, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isPartyHostUpdate() {
+      return resource.data.hostId == request.auth.uid
+        && request.auth.uid in resource.data.memberIds
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'allowGuestControl', 'isLocked', 'memberIds', 'memberProfiles',
+          'currentTrack', 'isPlaying', 'positionSec', 'stateUpdatedAt',
+          'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.memberIds.toSet().difference(resource.data.memberIds.toSet()).size() == 0
+        && request.resource.data.memberProfiles.diff(resource.data.memberProfiles).addedKeys().size() == 0
+        && request.resource.data.memberProfiles.diff(resource.data.memberProfiles).changedKeys().hasOnly([request.auth.uid])
+        && (!(request.auth.uid in request.resource.data.memberProfiles.diff(resource.data.memberProfiles).changedKeys())
+            || isValidMemberProfile(request.resource.data.memberProfiles[request.auth.uid]));
+    }
+
+    function isPartySelfJoin() {
+      return !(request.auth.uid in resource.data.memberIds)
+        && (resource.data.isLocked == false || resource.data.hostId == request.auth.uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'memberIds', 'memberProfiles', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+        && request.resource.data.memberIds.toSet() == resource.data.memberIds.toSet().union([request.auth.uid].toSet())
+        && request.resource.data.memberProfiles.diff(resource.data.memberProfiles).affectedKeys().hasOnly([request.auth.uid])
+        && request.auth.uid in request.resource.data.memberProfiles
+        && isValidMemberProfile(request.resource.data.memberProfiles[request.auth.uid]);
+    }
+
+    function isPartySelfLeave() {
+      return (request.auth.uid in resource.data.memberIds)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'memberIds', 'memberProfiles', 'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+        && request.resource.data.memberIds.toSet() == resource.data.memberIds.toSet().difference([request.auth.uid].toSet())
+        && request.resource.data.memberProfiles.diff(resource.data.memberProfiles).affectedKeys().hasOnly([request.auth.uid])
+        && !(request.auth.uid in request.resource.data.memberProfiles);
+    }
+
+    function isPartyMemberControl() {
+      return (request.auth.uid in resource.data.memberIds)
+        && resource.data.allowGuestControl == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'currentTrack', 'isPlaying', 'positionSec', 'stateUpdatedAt', 'updatedAt', 'updatedBy'
+        ]);
+    }
+
+    function partyRoomDoc(roomCode) {
+      return get(/databases/$(database)/documents/partyRooms/$(roomCode)).data;
+    }
+
+    function isPartyMember(roomCode) {
+      return exists(/databases/$(database)/documents/partyRooms/$(roomCode))
+        && request.auth.uid in partyRoomDoc(roomCode).memberIds;
+    }
+
+    function isPartyHost(roomCode) {
+      return exists(/databases/$(database)/documents/partyRooms/$(roomCode))
+        && partyRoomDoc(roomCode).hostId == request.auth.uid;
+    }
+
+    function isPartyGuestControlEnabled(roomCode) {
+      return exists(/databases/$(database)/documents/partyRooms/$(roomCode))
+        && partyRoomDoc(roomCode).allowGuestControl == true;
+    }
+
+    function isCurrentRoomEpoch(roomCode) {
+      return resource.data.createdAt >= partyRoomDoc(roomCode).createdAt;
+    }
+
+    function isValidQueueItem(data) {
+      return data.keys().hasAll(['track', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['track', 'addedBy', 'createdAt'])
+        && isValidTrackMap(data.track)
+        && hasText(data.addedBy, 128)
+        && data.createdAt == request.time;
+    }
+
+    function isValidPartyEvent(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'kind', 'value', 'createdAt'])
+        && data.keys().hasOnly(['senderId', 'senderName', 'kind', 'value', 'createdAt'])
+        && hasText(data.senderId, 128)
+        && hasText(data.senderName, 40)
+        && data.kind in ['reaction', 'chat']
+        && hasText(data.value, 160)
+        && (data.kind != 'reaction' || data.value.size() <= 12)
+        && data.createdAt == request.time;
+    }
+
+    function isValidSavedTrack(data) {
+      return data.keys().hasAll(['ownerId', 'trackKey', 'source', 'title', 'artist', 'cover', 'duration', 'seedHex', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'trackKey', 'source', 'title', 'artist', 'youtubeId', 'cover', 'duration', 'seedHex', 'createdAt'])
+        && hasText(data.ownerId, 128)
+        && hasText(data.trackKey, 80)
+        && data.source in ['youtube', 'studio']
+        && hasText(data.title, 140)
+        && hasText(data.artist, 80)
+        && (!('youtubeId' in data) || (data.youtubeId is string && data.youtubeId.matches("^[A-Za-z0-9_-]{11}$")))
+        && (data.source != 'youtube' || 'youtubeId' in data)
+        && (data.source != 'studio' || !('youtubeId' in data))
+        && isValidCover(data.cover)
+        && data.duration is number && data.duration >= 0 && data.duration <= 86400
+        && data.seedHex is string && data.seedHex.matches("^#[0-9A-Fa-f]{6}$")
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlaylist(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'createdAt', 'updatedAt'])
+        && hasText(data.ownerId, 128)
+        && hasText(data.name, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlaylistTrack(data) {
+      return data.keys().hasAll(['ownerId', 'track', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'track', 'createdAt'])
+        && hasText(data.ownerId, 128)
+        && isValidTrackMap(data.track)
+        && data.createdAt == request.time;
+    }
+
+    function isPlaylistOwner(playlistId) {
+      return exists(/databases/$(database)/documents/playlists/$(playlistId))
+        && get(/databases/$(database)/documents/playlists/$(playlistId)).data.ownerId == request.auth.uid;
+    }
+
+    match /partyRooms/{roomCode} {
+      allow get: if isAuthenticated()
+        && roomCode.matches("^[A-Z0-9]{6}$")
+        && (
+          request.auth.uid in resource.data.memberIds
+          || resource.data.isLocked == false
+          || resource.data.hostId == request.auth.uid
+        );
+      allow list: if isAuthenticated() && request.auth.uid in resource.data.memberIds;
+      allow create: if isAuthenticated()
+        && isValidPartyRoom(request.resource.data, roomCode)
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && isValidMemberProfile(request.resource.data.memberProfiles[request.auth.uid])
+        && request.resource.data.hostName == request.resource.data.memberProfiles[request.auth.uid].name
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.stateUpdatedAt == request.time;
+      allow update: if isAuthenticated()
+        && isValidPartyRoom(request.resource.data, roomCode)
+        && areImmutableFieldsUnchanged(['code', 'hostId', 'hostName', 'createdAt'])
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasAny(['currentTrack', 'isPlaying', 'positionSec'])
+            && request.resource.data.stateUpdatedAt == request.time)
+          || (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['currentTrack', 'isPlaying', 'positionSec'])
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['stateUpdatedAt']))
+        )
+        && (
+          isPartyHostUpdate()
+          || isPartySelfJoin()
+          || isPartySelfLeave()
+          || isPartyMemberControl()
+        );
+      allow delete: if isAuthenticated() && resource.data.hostId == request.auth.uid;
+
+      match /queue/{itemId} {
+        allow get, list: if isAuthenticated() && isPartyMember(roomCode) && isCurrentRoomEpoch(roomCode);
+        allow create: if isAuthenticated()
+          && isPartyMember(roomCode)
+          && isValidQueueItem(request.resource.data)
+          && request.resource.data.addedBy == request.auth.uid;
+        allow delete: if isAuthenticated()
+          && isPartyMember(roomCode)
+          && isCurrentRoomEpoch(roomCode)
+          && (
+            isPartyHost(roomCode)
+            || isPartyGuestControlEnabled(roomCode)
+            || resource.data.addedBy == request.auth.uid
+          );
+        allow update: if false;
+      }
+
+      match /events/{eventId} {
+        allow get, list: if isAuthenticated() && isPartyMember(roomCode) && isCurrentRoomEpoch(roomCode);
+        allow create: if isAuthenticated()
+          && isPartyMember(roomCode)
+          && isValidPartyEvent(request.resource.data)
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.senderName == partyRoomDoc(roomCode).memberProfiles[request.auth.uid].name;
+        allow delete: if isAuthenticated() && isPartyHost(roomCode) && isCurrentRoomEpoch(roomCode);
+        allow update: if false;
+      }
+    }
+
+    match /savedTracks/{trackId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && trackId.size() == request.auth.uid.size() + 25
+        && trackId[0:request.auth.uid.size() + 1] == request.auth.uid + '_'
+        && trackId[request.auth.uid.size() + 1:trackId.size()].matches("^[0-9a-f]{24}$")
+        && isValidSavedTrack(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /playlists/{playlistId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && isValidPlaylist(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidPlaylist(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+
+      match /tracks/{trackId} {
+        allow get, list: if isAuthenticated() && isPlaylistOwner(playlistId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isAuthenticated()
+          && isPlaylistOwner(playlistId)
+          && isValidPlaylistTrack(request.resource.data)
+          && request.resource.data.ownerId == request.auth.uid;
+        allow delete: if isAuthenticated() && isPlaylistOwner(playlistId) && resource.data.ownerId == request.auth.uid;
+        allow update: if false;
+      }
+    }
+  }
+}
