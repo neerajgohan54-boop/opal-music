@@ -1421,6 +1421,31 @@ app.get('/api/yt-oembed', async (req, res) => {
 });
 
 // Official YouTube Data API v3 music search proxy.
+// YouTube search cache: Innertube first, official API only as backup, to save quota.
+const ytSearchCache = new Map();
+const YT_SEARCH_TTL_MS = 6 * 60 * 60 * 1000;
+const YT_SEARCH_CACHE_MAX = 500;
+let ytQuotaUntil = 0;
+function ytSearchCacheKey(q, mode, pageToken, max) { return [q.toLowerCase().replace(/\s+/g, ' ').trim(), mode || 'video', pageToken || '', max].join('|'); }
+function ytSearchCacheGet(key) { const hit = ytSearchCache.get(key); if (!hit) return null; if (Date.now() - hit.at > YT_SEARCH_TTL_MS) { ytSearchCache.delete(key); return null; } ytSearchCache.delete(key); ytSearchCache.set(key, hit); return hit.payload; }
+function ytSearchCacheSet(key, payload) { ytSearchCache.set(key, { at: Date.now(), payload }); while (ytSearchCache.size > YT_SEARCH_CACHE_MAX) ytSearchCache.delete(ytSearchCache.keys().next().value); }
+function collectVideoRenderers(node, out) { if (!node || typeof node !== 'object' || out.length >= 60) return; if (node.videoRenderer) out.push(node.videoRenderer); for (const v of Object.values(node)) collectVideoRenderers(v, out); }
+async function innertubeSearch(q, max) {
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetch('https://www.youtube.com/youtubei/v1/search?prettyPrint=false', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', 'Accept-Language': 'en-IN,en;q=0.9', Origin: 'https://www.youtube.com', Referer: 'https://www.youtube.com/results' }, body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20241201.00.00', hl: 'en', gl: 'IN' } }, query: q }) });
+    if (!res.ok) throw new Error('innertube ' + res.status);
+    const data = await res.json(); const found = []; collectVideoRenderers(data, found);
+    const seen = new Set(); const results = [];
+    for (const v of found) { const videoId = v.videoId || ''; if (!YT_ID_REGEX.test(videoId) || seen.has(videoId)) continue; seen.add(videoId);
+      const title = (v.title?.runs || []).map((r) => r.text).join('') || v.title?.simpleText || 'YouTube Track';
+      const artist = (v.ownerText?.runs || []).map((r) => r.text).join('') || 'YouTube Music';
+      const thumbs = v.thumbnail?.thumbnails || []; const thumbnail = thumbs.length ? thumbs[thumbs.length - 1].url : 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg';
+      results.push({ youtubeId: videoId, title: cleanText(title, 140), artist: cleanText(artist, 80), thumbnail, isLive: Boolean(v.badges?.some((b) => /live/i.test(b.metadataBadgeRenderer?.label || ''))) });
+      if (results.length >= max) break; }
+    return results;
+  } finally { clearTimeout(timer); }
+}
 app.get('/api/yt-search', async (req, res) => {
   const q = cleanText(req.query.q, 120);
   if (!q) {
@@ -1430,12 +1455,12 @@ app.get('/api/yt-search', async (req, res) => {
   const headerKey = typeof req.headers['x-youtube-api-key'] === 'string'
     ? req.headers['x-youtube-api-key'].trim().slice(0, 100)
     : '';
-  const apiKey = headerKey || process.env.YOUTUBE_API_KEY || '';
-  if (!apiKey) {
-    return res.json({ configured: false, query: q, results: [] });
-  }
-
   const maxResults = Math.max(1, Math.min(20, Number(req.query.max) || 16));
+  const mode = cleanText(req.query.mode, 20) || 'video'; const pageToken = cleanText(req.query.pageToken, 200);
+  const cacheKey = ytSearchCacheKey(q, mode, pageToken, maxResults); const cachedPayload = ytSearchCacheGet(cacheKey); if (cachedPayload) return res.json({ ...cachedPayload, cached: true });
+  if (!pageToken) { try { const inner = await innertubeSearch(q, maxResults); if (inner.length) { const payload = { configured: true, query: q, results: inner, source: 'innertube' }; ytSearchCacheSet(cacheKey, payload); return res.json({ ...payload, cached: false }); } } catch (e) { console.warn('Innertube search failed, falling back to official API:', e.message); } }
+  if (Date.now() < ytQuotaUntil) return res.status(429).json({ configured: true, query: q, results: [], quotaExceeded: true, error: 'YouTube search quota reached. Cached and other sources still work; try again later.' });
+  const apiKey = headerKey || process.env.YOUTUBE_API_KEY || ''; if (!apiKey) return res.json({ configured: false, query: q, results: [] });
   const apiUrl = new URL('https://www.googleapis.com/youtube/v3/search');
   apiUrl.searchParams.set('part', 'snippet');
   apiUrl.searchParams.set('type', 'video');
@@ -1444,7 +1469,7 @@ app.get('/api/yt-search', async (req, res) => {
   apiUrl.searchParams.set('safeSearch', 'none');
   apiUrl.searchParams.set('maxResults', String(maxResults));
   apiUrl.searchParams.set('q', q);
-  apiUrl.searchParams.set('key', apiKey);
+  apiUrl.searchParams.set('key', apiKey); if (pageToken) apiUrl.searchParams.set('pageToken', pageToken); apiUrl.searchParams.set('fields', 'items(id/videoId,snippet(title,channelTitle,thumbnails/high/url,thumbnails/medium/url,liveBroadcastContent)),nextPageToken');
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 7000);
@@ -1457,6 +1482,7 @@ app.get('/api/yt-search', async (req, res) => {
     if (!upstream.ok) {
       const errBody = await upstream.json().catch(() => ({}));
       const msg = errBody?.error?.message || `YouTube search failed (${upstream.status}).`;
+      if (/quota/i.test(JSON.stringify(errBody))) ytQuotaUntil = Date.now() + 60 * 60 * 1000;
       return res.status(upstream.status === 400 || upstream.status === 403 ? upstream.status : 502).json({
         configured: true,
         error: cleanText(msg, 180),
@@ -1479,7 +1505,7 @@ app.get('/api/yt-search', async (req, res) => {
       })
       .filter(Boolean);
 
-    return res.json({ configured: true, query: q, results });
+    const payload = { configured: true, query: q, results, source: 'official', nextPageToken: data.nextPageToken || '' }; ytSearchCacheSet(cacheKey, payload); return res.json({ ...payload, cached: false });
   } catch {
     return res.status(504).json({
       configured: true,

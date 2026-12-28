@@ -55,7 +55,7 @@ export async function fetchYouTubeMetadata(videoId) {
 
 const YT_CACHE_KEY = 'opal_yt_cache_v1';
 const YT_QUOTA_KEY = 'opal_yt_quota_day_v1';
-const YT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const YT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const YT_CACHE_MAX = 200;
 
 function getPtDayStamp() {
@@ -225,7 +225,9 @@ function cleanMusicMeta(rawTitle, rawChannel, queryArtist = '') {
   };
 }
 
-export async function searchYouTubeCatalog(query, sessionApiKey = '', options = {}) {
+const ytInFlight = new Map();
+export function searchYouTubeCatalog(query, sessionApiKey = '', options = {}) { const key = [String(query || '').toLowerCase().replace(/\s+/g, ' ').trim(), sessionApiKey ? 'personal' : 'shared', options.pageToken || '', options.audioBias ? 'audio' : 'video', options.maxResults || 16].join('|'); if (ytInFlight.has(key)) return ytInFlight.get(key); const promise = searchYouTubeCatalogInner(query, sessionApiKey, options).finally(() => ytInFlight.delete(key)); ytInFlight.set(key, promise); return promise; }
+async function searchYouTubeCatalogInner(query, sessionApiKey = '', options = {}) {
   const cleanQuery = String(query || '').trim().slice(0, 120);
   if (!cleanQuery) {
     return { configured: hasBuiltInYouTubeSearch(), query: '', results: [] };
@@ -283,6 +285,13 @@ export async function searchYouTubeCatalog(query, sessionApiKey = '', options = 
     return { configured: true, query: cleanQuery, results, fromCache: false };
   }
 
+  // Server-first: Innertube + shared cache saves official API quota; direct key is backup.
+  if (!hasPersonalKey && !pageToken) { try {
+    const res = await fetch('/api/yt-search?q=' + encodeURIComponent(queryToSend) + '&max=' + Math.min(20, maxResults));
+    const data = await res.json().catch(() => ({}));
+    if (data.quotaExceeded) markQuotaExceeded();
+    if (res.ok && Array.isArray(data.results) && data.results.length) { const results = rerank(data.results); saveYtCache(cleanQuery, audioBias, pageToken, results, data.nextPageToken || ''); return { configured: true, query: cleanQuery, results, fromCache: Boolean(data.cached), nextPageToken: data.nextPageToken || '' }; }
+  } catch (e) { console.warn('Server YouTube search failed, falling back to direct key:', e.message); } }
   // Primary path: direct browser request using referrer-restricted YouTube browser key.
   if (BUILT_IN_YT_KEY) {
     const apiUrl = new URL('https://www.googleapis.com/youtube/v3/search');
