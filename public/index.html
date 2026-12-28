@@ -397,7 +397,7 @@
                   <button type="button" id="next-btn" class="icon-btn glass-chip" title="Next track" aria-label="Next track">
                     <span class="material-symbols-rounded">skip_next</span>
                   </button>
-                  <button type="button" id="download-btn" class="icon-btn glass-chip" title="Download or export track" aria-label="Download or export track">
+                  <button type="button" id="download-btn" class="icon-btn glass-chip" title="Track options" aria-label="Track options">
                     <span class="material-symbols-rounded">download</span>
                   </button>
                 </div>
@@ -479,7 +479,7 @@
                 <div class="filter-pills" role="tablist" aria-label="Filter tracks">
                   <button type="button" class="filter-pill active" data-filter="all">All</button>
                   <button type="button" class="filter-pill" data-filter="songs">Songs</button>
-                  <button type="button" class="filter-pill" data-filter="downloadable">Downloadable</button>
+                  <button type="button" class="filter-pill" data-filter="downloadable">Your Exports</button>
                   <button type="button" class="filter-pill" data-filter="flac">FLAC</button>
                   <button type="button" class="filter-pill" data-filter="youtube">YouTube</button>
                   <button type="button" class="filter-pill" data-filter="local">My Files</button>
@@ -811,12 +811,12 @@
       </main>
     </div>
 
-    <!-- Download & Export Glass Sheet Modal -->
+    <!-- Track Options and Your Exports Glass Sheet Modal -->
     <div id="download-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="download-modal-title">
       <div class="modal-card glass-panel">
         <div class="modal-header">
-          <h3 id="download-modal-title" class="modal-title">Download &amp; Export</h3>
-          <button type="button" class="icon-btn subtle" data-close-modal="download-modal" aria-label="Close download options">
+          <h3 id="download-modal-title" class="modal-title">Track Options and Your Exports</h3>
+          <button type="button" class="icon-btn subtle" data-close-modal="download-modal" aria-label="Close track options">
             <span class="material-symbols-rounded">close</span>
           </button>
         </div>
@@ -1025,7 +1025,7 @@
         <button type="button" id="mini-viz-btn" class="icon-btn subtle mini-desktop-only" title="Cycle visualizer mode" aria-label="Cycle visualizer">
           <span class="material-symbols-rounded">equalizer</span>
         </button>
-        <button type="button" id="mini-download-btn" class="icon-btn subtle mini-desktop-only" title="Download & export formats" aria-label="Download options">
+        <button type="button" id="mini-download-btn" class="icon-btn subtle mini-desktop-only" title="Track options and your exports" aria-label="Download options">
           <span class="material-symbols-rounded">download</span>
         </button>
         <button type="button" id="mini-queue-btn" class="icon-btn subtle" title="Open Up Next Queue" aria-label="Open Queue">

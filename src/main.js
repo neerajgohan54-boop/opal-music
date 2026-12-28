@@ -341,7 +341,7 @@ function getAudioQualityInfo(track) {
     return {
       short: is24 ? 'FLAC 24b' : 'FLAC',
       label: `${is24 ? '24-bit ' : '16-bit '}FLAC${kbps ? ` · ${kbps} kbps` : ' Lossless'}`,
-      detail: `True lossless compressed audio${sizeTxt ? ` (${sizeTxt})` : ''} · Direct .FLAC stream & download`,
+      detail: `True lossless compressed audio${sizeTxt ? ` (${sizeTxt})` : ''} · Direct .FLAC stream`,
       tier: is24 ? 'hires' : 'lossless',
     };
   }
@@ -1370,7 +1370,7 @@ function updateHeroUI() {
     studio: 'Studio · WAV',
     youtube: t.isLive ? 'Live Radio' : (t.isTopic || t.preserveAlbumArt || t.isAudioTrack ? 'Full Audio' : 'YouTube'),
     local: 'Local Audio',
-    stream: t.isDownloadable ? 'Full · Direct MP3' : 'Full Stream · Free',
+    stream: 'Full stream',
     preview: '30s Preview',
   };
   $('source-badge-icon').textContent = iconMap[t.source] || 'music_note';
@@ -2664,7 +2664,7 @@ function renderTrackGrid() {
           <button type="button" class="icon-btn subtle" data-act="queue" title="Add to queue" aria-label="Add to queue">
             <span class="material-symbols-rounded">playlist_add</span>
           </button>
-          <button type="button" class="icon-btn subtle" data-act="download" title="Download options" aria-label="Download options">
+          <button type="button" class="icon-btn subtle" data-act="download" title="Track options" aria-label="Track options">
             <span class="material-symbols-rounded">download</span>
           </button>
         </div>
@@ -2701,13 +2701,11 @@ function renderTrackGrid() {
     card.className = `track-card glass-panel${isCurrent ? ' current' : ''}`;
     const chipLabel =
       track.source === 'studio' ? 'Studio · WAV' :
-      track.source === 'stream' ? (track.isDownloadable ? 'Full · Free' : 'Full Track') :
+      track.source === 'stream' ? (track.isDownloadable ? 'Full stream' : 'Full Track') :
       track.source === 'preview' ? ((state.ytSearchConfigured || state.ytSessionKey) ? 'Full Song' : '30s Preview') :
       track.source === 'youtube' ? (track.isLive ? 'Live Radio' : (track.isTopic ? 'Original Audio' : (track.isOriginalOfficial ? 'Official' : (track.isAudioTrack ? 'Audio · YT' : 'Video')))) :
       'My File';
-    const dlBadge = (track.source === 'stream' && track.isDownloadable)
-      ? `<span class="card-dl-badge">Direct .MP3</span>`
-      : (track.source === 'studio' ? `<span class="card-dl-badge">.WAV / .MP4</span>` : '');
+    const dlBadge = track.source === 'studio' ? '<span class="card-dl-badge">.WAV / .MP4</span>' : '';
     const eqHtml = isCurrent && state.isPlaying ? `<span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>` : '';
     const durLabel = track.isLive ? 'LIVE' : (track.duration > 0 ? formatTime(track.duration) : (track.isAudioTrack ? 'Full Song' : 'Stream'));
     const qi = getAudioQualityInfo(track);
@@ -2743,7 +2741,7 @@ function renderTrackGrid() {
           <button type="button" class="icon-btn subtle" data-act="queue" title="Add to queue" aria-label="Add to queue">
             <span class="material-symbols-rounded">playlist_add</span>
           </button>
-          <button type="button" class="icon-btn subtle" data-act="download" title="Download options" aria-label="Download options">
+          <button type="button" class="icon-btn subtle" data-act="download" title="Track options" aria-label="Track options">
             <span class="material-symbols-rounded">download</span>
           </button>
           ${track.source === 'local' ? `<button type="button" class="icon-btn subtle" data-act="delLocal" title="Delete saved file" aria-label="Delete saved file"><span class="material-symbols-rounded">delete</span></button>` : ''}
@@ -3918,63 +3916,34 @@ function openDownloadModal(track) {
   } else if (track.source === 'stream') {
     const isFlac = Boolean(track.isFlac && track.streamUrl && track.streamUrl.startsWith('https://'));
     const audId = String(track.id || '').replace(/^aud-/, '');
-    const dlUrl = isFlac
-      ? track.streamUrl
-      : `/api/audius-download?id=${encodeURIComponent(audId)}&name=${encodeURIComponent(track.title || 'opal-track')}`;
-    const artDlUrl = `/api/artwork-download?url=${encodeURIComponent(safeCover(track))}&name=${encodeURIComponent(track.title || 'cover')}`;
     body.innerHTML = `
       <div class="modal-note">
         <strong>${escapeHtml(track.title)}</strong> ${isFlac
           ? `is a <strong>free legal lossless ${escapeHtml(track.formatLabel || 'FLAC')}</strong> recording${track.sizeMb ? ` (${track.sizeMb} MB)` : ''} from Internet Archive (${escapeHtml(track.artist)}).`
-          : `streams free in full length (${escapeHtml(track.artist)}). ${track.isDownloadable
-              ? 'Direct offline <strong>.MP3</strong> downloads are enabled by the artist!'
-              : 'This artist enables streaming only (HD cover art &amp; playlist link export available below).'}`}
+        : `streams free in full length (${escapeHtml(track.artist)}). Streaming only in Opal; copy the link or export an .M3U playlist below.`}
       </div>
       <div class="modal-actions">
-        ${track.isDownloadable ? `<a href="${dlUrl}" ${isFlac ? 'download target="_blank" rel="noopener noreferrer"' : ''} class="pill-btn primary-filled full-width">
-          <span class="material-symbols-rounded">download</span>
-          <span>${isFlac ? `Download Lossless .FLAC${track.sizeMb ? ` (${track.sizeMb} MB)` : ''}` : 'Download Full Song (.MP3)'}</span>
-        </a>` : ''}
-        ${safeCover(track).startsWith('https://') ? `<a href="${artDlUrl}" class="pill-btn glass-chip full-width">
-          <span class="material-symbols-rounded">image</span>
-          <span>Download HD Cover Artwork (.JPG)</span>
-        </a>` : ''}
-        <button type="button" id="jump-studio-wav" class="pill-btn primary-tonal full-width">
-          <span class="material-symbols-rounded">movie</span>
-          <span>Make Music Video &amp; .WAV/.AIFF Masters</span>
-        </button>
+        <button class="modal-action-btn primary" id="dl-play-full"><span class="material-symbols-rounded">play_arrow</span><span>Play full song</span></button>
+        <button class="modal-action-btn" id="dl-copy-link"><span class="material-symbols-rounded">link</span><span>Copy link</span></button>
+        <button class="modal-action-btn" id="dl-m3u"><span class="material-symbols-rounded">playlist_add</span><span>Export .M3U playlist</span></button>
       </div>
     `;
-    $('jump-studio-wav').addEventListener('click', () => {
-      $('download-modal').classList.add('hidden');
-      setView('listen');
-      state.filter = 'downloadable';
-      document.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'downloadable'));
-      renderAlbumsShowcase();
-      renderTrackGrid();
-    });
+    document.getElementById("dl-play-full")?.addEventListener("click", () => { playFullTrack(track); closeDownloadModal(); });
+    document.getElementById("dl-copy-link")?.addEventListener("click", () => { navigator.clipboard.writeText(trackPageUrl(track)); toast("Track link copied"); });
+    document.getElementById("dl-m3u")?.addEventListener("click", () => downloadPlaylistM3u([track]));
   } else if (track.source === 'preview') {
-    const artDlUrl = `/api/artwork-download?url=${encodeURIComponent(safeCover(track))}&name=${encodeURIComponent(track.title || 'cover')}`;
     body.innerHTML = `
       <div class="modal-note">
-        Direct MP3/MP4 ripping of copyrighted catalog songs isn’t permitted here. You can play the <strong>Full Song</strong> inside Opal, download the <strong>1200×1200 HD cover artwork</strong>, or open <strong>Downloadable</strong> tracks for real <strong>.WAV, .AIFF, .M4A/.WEBM, .MP3 &amp; Music Video (.MP4/.WEBM)</strong> exports!
+        Direct MP3/MP4 ripping of copyrighted catalog songs is not permitted here. Play the <strong>Full Song</strong> inside Opal, copy the link, or export an .M3U playlist. Your own Studio and local tracks can be exported from <strong>Your Exports</strong>.
       </div>
       <div class="modal-actions">
         <button type="button" id="dl-play-full" class="pill-btn primary-filled full-width">
           <span class="material-symbols-rounded">play_circle</span>
           <span>Play Full Song Inside Opal</span>
         </button>
-        ${safeCover(track).startsWith('https://') ? `<a href="${artDlUrl}" class="pill-btn glass-chip full-width">
-          <span class="material-symbols-rounded">image</span>
-          <span>Download HD Artwork (.JPG · 1200px)</span>
-        </a>` : ''}
         <button type="button" id="dl-play-30s" class="pill-btn glass-chip full-width">
           <span class="material-symbols-rounded">music_note</span>
           <span>Play 30s Lock-Screen Clip</span>
-        </button>
-        <button type="button" id="jump-studio-wav" class="pill-btn primary-tonal full-width">
-          <span class="material-symbols-rounded">movie</span>
-          <span>Open Video &amp; Multi-Format Downloads</span>
         </button>
       </div>
     `;
@@ -3986,21 +3955,12 @@ function openDownloadModal(track) {
       $('download-modal').classList.add('hidden');
       playTrack(track, { startAt: 0, autoPlay: true });
     });
-    $('jump-studio-wav').addEventListener('click', () => {
-      $('download-modal').classList.add('hidden');
-      setView('listen');
-      state.filter = 'downloadable';
-      document.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'downloadable'));
-      renderAlbumsShowcase();
-      renderTrackGrid();
-    });
   } else {
     const ytUrl = `https://www.youtube.com/watch?v=${track.youtubeId}`;
     const ytMusicUrl = `https://music.youtube.com/watch?v=${track.youtubeId}`;
-    const artDlUrl = `/api/artwork-download?url=${encodeURIComponent(safeCover(track))}&name=${encodeURIComponent(track.title || 'cover')}`;
     body.innerHTML = `
       <div class="modal-note">
-        Direct MP4/MP3 ripping of YouTube videos isn’t permitted under YouTube’s Terms of Service. Use official offline playback below, save the <strong>.M3U playlist</strong> / <strong>HD artwork</strong>, or open <strong>Downloadable</strong> to export real <strong>.MP4/.WEBM videos &amp; .WAV/.AIFF/.M4A/.MP3 audio</strong>!
+        Direct MP4/MP3 ripping of YouTube videos is not permitted under YouTube Terms of Service. Use official playback below, copy the link, or export an .M3U playlist. Your own Studio and local tracks can be exported from <strong>Your Exports</strong>.
       </div>
       <div class="modal-actions">
         <a href="${safeHref(ytMusicUrl)}" target="_blank" rel="noopener noreferrer" class="pill-btn primary-filled full-width">
@@ -4015,17 +3975,9 @@ function openDownloadModal(track) {
           <span class="material-symbols-rounded">playlist_add_check</span>
           <span>Download Playlist File (.M3U)</span>
         </button>
-        ${safeCover(track).startsWith('https://') ? `<a href="${artDlUrl}" class="pill-btn glass-chip full-width">
-          <span class="material-symbols-rounded">image</span>
-          <span>Download HD Cover Artwork (.JPG)</span>
-        </a>` : ''}
         <button type="button" id="dl-copy-link" class="pill-btn glass-chip full-width">
           <span class="material-symbols-rounded">link</span>
           <span>Copy Direct Song Link</span>
-        </button>
-        <button type="button" id="jump-studio-wav" class="pill-btn primary-tonal full-width">
-          <span class="material-symbols-rounded">movie</span>
-          <span>Open Video &amp; Multi-Format Downloads</span>
         </button>
       </div>
     `;
@@ -4033,14 +3985,6 @@ function openDownloadModal(track) {
     $('dl-copy-link').addEventListener('click', () => {
       navigator.clipboard?.writeText(ytUrl);
       toast('Copied song link!');
-    });
-    $('jump-studio-wav').addEventListener('click', () => {
-      $('download-modal').classList.add('hidden');
-      setView('listen');
-      state.filter = 'downloadable';
-      document.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'downloadable'));
-      renderAlbumsShowcase();
-      renderTrackGrid();
     });
   }
 
@@ -4908,7 +4852,7 @@ function setView(view) {
         : 'Upload MP3, FLAC, WAV, M4A, Opus, or OGG files — they stay saved right here automatically.';
     } else if (isFlac) {
       headingEl.textContent = 'Lossless FLAC Hub';
-      subEl.textContent = 'Browse, stream & download free legal 16/24-bit .FLAC concerts & albums with real kbps readouts.';
+      subEl.textContent = 'Browse and stream legal 16/24-bit .FLAC concerts & albums with real kbps readouts.';
     } else if (view === 'trending') {
       headingEl.textContent = 'Top 100 Charts & Curated Playlists';
       subEl.textContent = 'Live ranked charts from India, USA, UK & Global — tap any song for full audio or queue all 100.';
@@ -5310,9 +5254,6 @@ async function openFlacPlaylistModal(pl) {
           <button type="button" class="icon-btn subtle" data-fpl-q="${i}" title="Add to queue" aria-label="Add to queue">
             <span class="material-symbols-rounded">playlist_add</span>
           </button>
-          <a href="${escapeHtml(t.streamUrl)}" download target="_blank" rel="noopener noreferrer" class="icon-btn glass-chip" title="Download .FLAC" data-fpl-dl="1">
-            <span class="material-symbols-rounded">download</span>
-          </a>
           <button type="button" class="icon-btn primary-tonal" aria-label="Play ${escapeHtml(t.title)}">
             <span class="material-symbols-rounded">play_arrow</span>
           </button>
@@ -5469,9 +5410,6 @@ async function openFlacAlbumModal(album) {
         <button type="button" class="icon-btn subtle" data-flac-q="${i}" title="Add to queue" aria-label="Add to queue">
           <span class="material-symbols-rounded">playlist_add</span>
         </button>
-        <a href="${escapeHtml(t.streamUrl)}" download target="_blank" rel="noopener noreferrer" class="icon-btn glass-chip" title="Download .FLAC" data-flac-dl="1">
-          <span class="material-symbols-rounded">download</span>
-        </a>
         <button type="button" class="icon-btn primary-tonal" aria-label="Play ${escapeHtml(t.title)}">
           <span class="material-symbols-rounded">play_arrow</span>
         </button>
@@ -5563,7 +5501,7 @@ function renderFlacShowcase(grid) {
           <span class="material-symbols-rounded" style="color:var(--md-primary)">graphic_eq</span>
           <span>Lossless FLAC Genre Playlists</span>
         </h3>
-        <p class="flac-pl-sub">Indian Hip-Hop, Desi Roots &amp; global genres — real playable &amp; downloadable .FLAC from Internet Archive</p>
+        <p class="flac-pl-sub">Indian Hip-Hop, Desi Roots &amp; global genres — real playable &amp; streaming .FLAC from Internet Archive</p>
       </div>
       <div class="flac-pl-grid">
         ${state.flacPlaylists.map((pl, idx) => {
@@ -5724,7 +5662,7 @@ function extractArtworkPalette(imgUrl, fallbackHex = '#56d6e5') {
   }
   const safeSrc = imgUrl.startsWith('/assets/')
     ? imgUrl
-    : (imgUrl.startsWith('https://') ? `/api/artwork-download?url=${encodeURIComponent(imgUrl)}&inline=1&name=pal` : '');
+    : (imgUrl.startsWith('https://') ? `/api/artwork-proxy?url=${encodeURIComponent(imgUrl)}&inline=1&name=pal` : '');
   if (!safeSrc) {
     applyArtPalette([fallbackHex || '#56d6e5', '#ff2bd6', '#00ff9d']);
     return;

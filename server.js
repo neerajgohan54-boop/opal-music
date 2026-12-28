@@ -89,7 +89,7 @@ function mapAudiusTrack(item) {
     cover: safeArt,
     streamUrl: `https://api.audius.co/v1/tracks/${id}/stream`,
     duration: Number.isFinite(Number(item?.duration)) ? Math.max(0, Math.round(Number(item.duration))) : 0,
-    isDownloadable: Boolean(item?.is_downloadable),
+    isDownloadable: false,
     isLive: false,
     bpm: 100,
   };
@@ -1010,7 +1010,7 @@ app.get('/api/flac-tracks', async (req, res) => {
           streamUrl,
           duration: Number.isFinite(durSec) && durSec > 0 ? Math.round(durSec) : 0,
           isFlac: true,
-          isDownloadable: true,
+          isDownloadable: false,
           isLive: false,
           bpm: 112,
         };
@@ -1176,7 +1176,7 @@ app.get('/api/flac-playlist', async (req, res) => {
           streamUrl: `https://archive.org/download/${encodeURIComponent(id)}/${encPath}`,
           duration: Number.isFinite(durSec) && durSec > 0 ? Math.round(durSec) : 0,
           isFlac: true,
-          isDownloadable: true,
+          isDownloadable: false,
           isLive: false,
           bpm: 108,
         });
@@ -1347,43 +1347,14 @@ app.get('/api/related', async (req, res) => {
   res.json(payload);
 });
 
-// Safe direct-download proxy for artist-permitted downloadable Audius tracks (verifies is_downloadable first).
-app.get('/api/audius-download', async (req, res) => {
-  const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
-  if (!AUDIUS_ID_REGEX.test(rawId)) {
-    return res.status(400).json({ error: 'Invalid track ID.' });
-  }
-  try {
-    const meta = await fetchJsonWithTimeout(`https://api.audius.co/v1/tracks/${rawId}`, 6000);
-    const track = meta?.data;
-    if (!track || !track.is_downloadable) {
-      return res.status(403).json({ error: 'The artist has not enabled offline downloads for this track.' });
-    }
-    const safeTitle = cleanText(req.query.name || track.title || 'opal-track', 80).replace(/[^a-zA-Z0-9-_ ]+/g, '').trim() || 'opal-track';
-    const upstream = await fetch(`https://api.audius.co/v1/tracks/${rawId}/stream`, {
-      headers: { 'User-Agent': 'OpalMusic/1.0 (+https://opal-music.cloud.run)' },
-      redirect: 'follow',
-    });
-    if (!upstream.ok || !upstream.body) {
-      return res.status(502).json({ error: 'Audio download stream unavailable right now.' });
-    }
-    res.setHeader('Content-Type', upstream.headers.get('content-type') || 'audio/mpeg');
-    res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}.mp3"`);
-    const reader = upstream.body.getReader();
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      res.write(Buffer.from(value));
-    }
-    res.end();
-  } catch {
-    if (!res.headersSent) res.status(502).json({ error: 'Could not download audio file.' });
-    else res.end();
-  }
-});
+// Song downloads are disabled; Opal is streaming-only for catalog tracks.
+app.get('/api/audius-download', (req, res) => res.status(410).json({ error: 'Downloads are disabled. Stream this track in Opal instead.' }));
 
-// Safe allow-listed high-res cover artwork downloader (.JPG) so users can save album/video art directly.
-app.get('/api/artwork-download', async (req, res) => {
+// Artwork downloads are disabled; artwork is display-only in Opal.
+app.get('/api/artwork-download', (req, res) => res.status(410).json({ error: 'Artwork downloads are disabled.' }));
+
+// Allow-listed artwork proxy for in-app display and colour extraction only.
+app.get('/api/artwork-proxy', async (req, res) => {
   const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
   let parsed;
   try {
@@ -1409,7 +1380,7 @@ app.get('/api/artwork-download', async (req, res) => {
     const buf = Buffer.from(await upstream.arrayBuffer());
     const ct = upstream.headers.get('content-type') || 'image/jpeg';
     const ext = ct.includes('png') ? 'png' : (ct.includes('webp') ? 'webp' : 'jpg');
-    const isInline = req.query.inline === '1';
+    const isInline = true;
     res.setHeader('Content-Type', ct);
     res.setHeader('Cache-Control', 'public, max-age=86400');
     res.setHeader('Content-Disposition', isInline ? `inline; filename="${safeName}.${ext}"` : `attachment; filename="${safeName}.${ext}"`);
