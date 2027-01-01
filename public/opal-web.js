@@ -53,6 +53,8 @@ audio.volume = 0.78;
 let audioMode = 0;
 let youtubePlayer = null;
 let youtubePromise = null;
+let youtubeStartupTimer = null;
+let playbackGeneration = 0;
 let firebaseAuth = null;
 let firebaseApp = null;
 let fetchSequence = 0;
@@ -60,19 +62,40 @@ let fetchSequence = 0;
 function loadYouTube() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
   if (youtubePromise) return youtubePromise;
-  youtubePromise = new Promise(resolve => {
+  youtubePromise = new Promise((resolve, reject) => {
+    let tag;
+    let settled = false;
+    const succeed = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(window.YT);
+    };
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      tag?.remove();
+      youtubePromise = null;
+      reject(error);
+    };
+    const timer = setTimeout(() => fail(new Error('YouTube took too long to load')), 7000);
     const previous = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => { previous?.(); resolve(window.YT); };
-    const tag = document.createElement('script');
+    window.onYouTubeIframeAPIReady = () => { try { previous?.(); } catch {} succeed(); };
+    tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
     tag.async = true;
+    tag.onerror = () => fail(new Error('YouTube could not be loaded'));
     document.head.appendChild(tag);
   });
   return youtubePromise;
 }
-async function playYouTube(id, start) {
+function playbackFailed(value, generation) {
+  if (generation === playbackGeneration) dispatch('playback-failed', value);
+}
+async function playYouTube(id, start, generation) {
   const YT = await loadYouTube();
-  if (!id) return;
+  if (generation !== playbackGeneration || !id) return;
   const frame = document.getElementById('yt-frame-wrap');
   frame?.classList.remove('hidden');
   if (!youtubePlayer) {
@@ -80,8 +103,19 @@ async function playYouTube(id, start) {
       width: '100%', height: '100%', videoId: id,
       playerVars: { autoplay: 1, controls: 1, rel: 0, modestbranding: 1, playsinline: 1, origin: window.location.origin },
       events: {
-        onReady: event => { event.target.setVolume(Math.round(audio.volume * 100)); if (start > 0) event.target.seekTo(start, true); },
-        onStateChange: event => { if (event.data === 0) dispatch('next'); },
+        onReady: event => {
+          if (generation !== playbackGeneration) { event.target.pauseVideo(); return; }
+          event.target.setVolume(Math.round(audio.volume * 100));
+          if (start > 0) event.target.seekTo(start, true);
+        },
+        onError: () => playbackFailed(id, generation),
+        onStateChange: event => {
+          if (generation !== playbackGeneration) return;
+          if (event.data === YT.PlayerState.PLAYING) {
+            clearTimeout(youtubeStartupTimer); youtubeStartupTimer = null;
+          }
+          if (event.data === YT.PlayerState.ENDED) dispatch('next');
+        },
       },
     });
   } else if (start > 0) {
@@ -89,18 +123,54 @@ async function playYouTube(id, start) {
   } else {
     youtubePlayer.loadVideoById(id);
   }
+  clearTimeout(youtubeStartupTimer);
+  youtubeStartupTimer = setTimeout(() => {
+    if (generation === playbackGeneration && youtubePlayer?.getPlayerState?.() !== YT.PlayerState.PLAYING) {
+      playbackFailed(id, generation);
+    }
+  }, 8000);
 }
 function hostPlay(pointer, length, mode, start) {
   const value = read(pointer, length);
+  const generation = ++playbackGeneration;
   audioMode = mode;
-  if (mode === 1) { playYouTube(value, start); return; }
+  clearTimeout(youtubeStartupTimer); youtubeStartupTimer = null;
+  if (mode === 1) {
+    audio.onended = null; audio.onerror = null;
+    audio.pause();
+    playYouTube(value, start, generation).catch(error => {
+      if (generation !== playbackGeneration) return;
+      console.warn('Opal YouTube playback unavailable:', error.message);
+      playbackFailed(value, generation);
+    });
+    return;
+  }
+  youtubePlayer?.pauseVideo();
   audio.pause();
   audio.src = value;
-  audio.volume = audio.volume;
-  if (start > 0) audio.currentTime = start;
-  audio.play().catch(error => console.warn('Opal audio could not start:', error.message));
+  audio.onended = () => { if (generation === playbackGeneration && audioMode === 0) dispatch('next'); };
+  audio.onerror = () => {
+    if (generation === playbackGeneration && audioMode === 0) playbackFailed(value, generation);
+  };
+  if (start > 0) {
+    const seek = () => { if (generation === playbackGeneration) audio.currentTime = Math.max(0, start); };
+    if (audio.readyState >= 1) seek();
+    else audio.addEventListener('loadedmetadata', seek, { once: true });
+  }
+  audio.play().catch(error => {
+    if (generation !== playbackGeneration) return;
+    if (error.name === 'NotAllowedError') {
+      toast('Tap play again to allow audio in this browser.');
+      dispatch('playback-paused');
+    } else {
+      console.warn('Opal audio could not start:', error.message);
+      playbackFailed(value, generation);
+    }
+  });
 }
 function hostPause() {
+  playbackGeneration += 1;
+  clearTimeout(youtubeStartupTimer); youtubeStartupTimer = null;
   if (audioMode === 1) youtubePlayer?.pauseVideo();
   else audio.pause();
 }
@@ -122,11 +192,8 @@ function hostDuration() {
 }
 function hostPlaying() {
   if (audioMode === 1) return youtubePlayer?.getPlayerState?.() === 1 ? 1 : 0;
-  return !audio.paused && !audio.ended ? 1 : 0;
+  return !audio.paused && !audio.ended && audio.readyState >= 2 ? 1 : 0;
 }
-
-audio.addEventListener('ended', () => dispatch('next'));
-audio.addEventListener('error', () => console.warn('Opal audio stream error'));
 
 function hostFetch(urlPointer, urlLength, methodPointer, methodLength, bodyPointer, bodyLength) {
   const url = read(urlPointer, urlLength);

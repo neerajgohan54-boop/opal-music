@@ -1,6 +1,6 @@
 // Minimal service-worker shell for the Rust/Wasm PWA. Application logic is in
 // rust/web/src/lib.rs; this worker only caches static browser assets.
-const CACHE_NAME = 'opal-shell-rust-v2';
+const CACHE_NAME = 'opal-shell-rust-v3';
 const SHELL_ASSETS = [
   '/',
   '/styles.css',

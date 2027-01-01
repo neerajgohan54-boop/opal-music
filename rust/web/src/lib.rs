@@ -264,6 +264,23 @@ fn toggle_playback() {
     render_current();
     if actually_playing { party_action("pause", ""); }
 }
+fn playback_failed() {
+    let current_source = field(&state().current, "source");
+    if current_source == "studio" || current_source == "local" {
+        state().playing = false; render_playback_state();
+        toast("This audio could not be loaded. Try another track.");
+        return;
+    }
+    let fallback = state().tracks.iter().find(|track| field(track, "source") == "studio").cloned();
+    if let Some(track) = fallback {
+        toast(if current_source == "youtube" { "YouTube is unavailable here. Playing Opal Studio audio instead." } else { "The remote stream is unavailable here. Playing Opal Studio audio instead." });
+        play_track(track);
+    } else {
+        state().playing = false; render_playback_state();
+        toast("Audio is unavailable right now. Try another track.");
+    }
+}
+
 fn step(direction: i32) {
     if direction > 0 && !state().queue.is_empty() {
         let next = state().queue.remove(0);
@@ -357,6 +374,13 @@ fn encode(value: &str) -> String {
     out
 }
 
+fn render_playback_state() {
+    let icon = if state().playing { "pause" } else { "play_arrow" };
+    set_text("play-pause-icon", icon); set_text("compact-play-icon", icon); set_text("mini-play-icon", icon);
+    set_text("space-play-icon", icon); set_text("popup-play-icon", icon);
+    set_text("bg-play-text", if state().playing { "Pause" } else { "Play" });
+}
+
 fn render_current() {
     let track = state().current.clone(); if track.is_null() { return; }
     let title = title(&track); let artist = artist(&track); let cover = cover(&track);
@@ -368,9 +392,7 @@ fn render_current() {
     set_attr("popup-cover", "src", &cover); set_attr("space-cover", "src", &cover); set_attr("disco-cover", "src", &cover); set_attr("disco-bg-art", "src", &cover);
     set_attr("ambient-art-bg", "src", &cover); set_attr("hero-aura-a", "src", &cover);
     set_text("time-total", &format_time(duration(&track))); set_text("space-time-tot", &format_time(duration(&track)));
-    set_text("play-pause-icon", if state().playing { "pause" } else { "play_arrow" }); set_text("compact-play-icon", if state().playing { "pause" } else { "play_arrow" }); set_text("mini-play-icon", if state().playing { "pause" } else { "play_arrow" });
-    set_text("space-play-icon", if state().playing { "pause" } else { "play_arrow" }); set_text("popup-play-icon", if state().playing { "pause" } else { "play_arrow" });
-    set_text("bg-play-text", if state().playing { "Pause" } else { "Play" });
+    render_playback_state();
     set_text("source-badge-text", &source_label(&track)); set_text("hero-quality-text", &quality_label(&track));
     set_text("like-icon", if state().saved.iter().any(|item| key(item) == key(&track)) { "favorite" } else { "favorite_border" });
     set_text("mini-like-icon", if state().saved.iter().any(|item| key(item) == key(&track)) { "favorite" } else { "favorite_border" });
@@ -592,7 +614,8 @@ pub extern "C" fn opal_tick() {
     let progress_value = ((fraction * 100.0) as i32).to_string();
     set_attr("wavy-scrubber", "aria-valuenow", &progress_value); set_attr("mini-progress-fill", "style", &format!("width:{:.1}%", fraction * 100.0));
     set_attr("space-scrubber-fill", "style", &format!("width:{:.1}%", fraction * 100.0)); set_attr("popup-progress-fill", "style", &format!("width:{:.1}%", fraction * 100.0));
-    state().playing = unsafe { host_playing() } != 0;
+    let playing = unsafe { host_playing() } != 0;
+    if playing != state().playing { state().playing = playing; render_playback_state(); }
     if state().tick % 3 == 0 { render_lyrics(); }
     if state().tick % 5 == 0 { poll_party(); }
     draw_visualizer();
@@ -702,6 +725,8 @@ pub extern "C" fn opal_dispatch(action_pointer: i32, action_length: i32, value_p
     match action.as_str() {
         "play" => if let Some(track) = find_track(&value) { play_track(track); },
         "toggle" => toggle_playback(), "next" => step(1), "previous" => step(-1),
+        "playback-failed" => playback_failed(),
+        "playback-paused" => { state().playing = false; render_playback_state(); },
         "ended" => { if state().loop_enabled { play_track_at(state().current.clone(), 0.0); } else { step(1); } },
         "loop" => { state().loop_enabled = !state().loop_enabled; class("loop-btn", "active", state().loop_enabled); class("mini-loop-btn", "active", state().loop_enabled); class("space-loop-btn", "active", state().loop_enabled); toast(if state().loop_enabled { "Loop on" } else { "Loop off" }); },
         "shuffle" => shuffle_queue(), "random-mix" => random_mix(), "similar-mix" => similar_mix(), "for-you-mix" => for_you_mix(),

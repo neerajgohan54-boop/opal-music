@@ -128,9 +128,9 @@ fn handle_connection(mut stream: TcpStream, handler: fn(&Request) -> Response) -
 
 fn write_response(stream: &mut TcpStream, response: Response, head_only: bool) -> std::io::Result<()> {
     let reason = match response.status {
-        200 => "OK", 201 => "Created", 204 => "No Content", 302 => "Found",
+        200 => "OK", 201 => "Created", 204 => "No Content", 206 => "Partial Content", 302 => "Found",
         400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 405 => "Method Not Allowed",
-        409 => "Conflict", 410 => "Gone", 413 => "Payload Too Large", 429 => "Too Many Requests",
+        409 => "Conflict", 410 => "Gone", 413 => "Payload Too Large", 416 => "Range Not Satisfiable", 429 => "Too Many Requests",
         431 => "Request Header Fields Too Large", 500 => "Internal Server Error", 502 => "Bad Gateway",
         503 => "Service Unavailable", 504 => "Gateway Timeout", _ => "Response",
     };

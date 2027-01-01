@@ -62,7 +62,7 @@ fn route_api(request: &Request) -> Response {
         ("POST", "/api/parties/join") => crate::party::join(request),
         ("GET", "/api/parties/state") => crate::party::state(request),
         ("POST", "/api/parties/action") => crate::party::action(request),
-        _ if path == "/api/studio-wav" && method == "GET" => studio_wav(request),
+        _ if path == "/api/studio-wav" && (method == "GET" || method == "HEAD") => studio_wav(request),
         _ => Response::json(404, &Json::object(vec![("error", Json::string("API route not found."))])),
     }
 }
@@ -578,12 +578,51 @@ fn artwork_proxy(request: &Request) -> Response {
     Response::redirect(raw)
 }
 
+fn studio_cache() -> &'static Mutex<HashMap<String, Vec<u8>>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn parse_byte_range(header: &str, total: usize) -> Option<(usize, usize)> {
+    let spec = header.strip_prefix("bytes=")?;
+    if spec.contains(',') || total == 0 { return None; }
+    let (first, last) = spec.split_once('-')?;
+    if first.is_empty() {
+        let suffix = last.parse::<usize>().ok()?;
+        if suffix == 0 { return None; }
+        return Some((total.saturating_sub(suffix), total - 1));
+    }
+    let start = first.parse::<usize>().ok()?;
+    let end = if last.is_empty() { total - 1 } else { last.parse::<usize>().ok()?.min(total - 1) };
+    if start >= total || end < start { None } else { Some((start, end)) }
+}
+
 fn studio_wav(request: &Request) -> Response {
     let id = request.query("id");
     let track = catalog_tracks().into_iter().find(|track| text(track.get("id")) == id && text(track.get("source")) == "studio");
     let Some(track) = track else { return Response::json(404, &Json::object(vec![("error", s("Studio track not found."))])); };
-    let wav = studio::wav_for_track(&track);
-    Response::bytes(200, "audio/wav", wav).header("Cache-Control", "public, max-age=86400").header("Content-Disposition", if request.query("download") == "1" { "attachment; filename=\"Opal-Studio.wav\"" } else { "inline" })
+    let wav = {
+        let mut cache = studio_cache().lock().unwrap();
+        cache.entry(id.to_string()).or_insert_with(|| studio::wav_for_track(&track)).clone()
+    };
+    let total = wav.len();
+    let range = request.header("range");
+    let parsed_range = if range.is_empty() { None } else { parse_byte_range(range, total) };
+    if !range.is_empty() && parsed_range.is_none() {
+        return Response::new(416, Vec::new())
+            .header("Content-Range", &format!("bytes */{total}"))
+            .header("Accept-Ranges", "bytes");
+    }
+    let mut response = if let Some((start, end)) = parsed_range {
+        Response::bytes(206, "audio/wav", wav[start..=end].to_vec())
+            .header("Content-Range", &format!("bytes {start}-{end}/{total}"))
+    } else {
+        Response::bytes(200, "audio/wav", wav)
+    };
+    response.headers.push((String::from("Accept-Ranges"), String::from("bytes")));
+    response.headers.push((String::from("Cache-Control"), String::from("public, max-age=86400")));
+    response.headers.push((String::from("Content-Disposition"), String::from(if request.query("download") == "1" { "attachment; filename=\"Opal-Studio.wav\"" } else { "inline" })));
+    response
 }
 
 struct PremiumStore { requests: Vec<Json>, codes: Vec<String> }
