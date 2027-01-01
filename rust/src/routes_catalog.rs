@@ -772,11 +772,37 @@ pub async fn import_playlist(State(state): State<AppState>, Query(params): Query
         )
         .await;
         for (bi, hits) in res.into_iter().enumerate() {
-            if let Some(v) = hits.first() {
+            let (st, sa, sc) = chunk[bi];
+            let norm_t = normalize_base_title(st);
+            let t_words: Vec<&str> = norm_t.split_whitespace().filter(|w| w.len() > 2).collect();
+            let norm_a = sa.to_lowercase();
+            let a_words: Vec<&str> = norm_a.split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() > 2).collect();
+            let best = hits.iter().filter_map(|v| {
+                let dur = v.get("duration").and_then(|d| d.as_u64()).unwrap_or(0);
+                if !(115..=480).contains(&dur) {
+                    return None;
+                }
+                let hay = format!(
+                    "{} {}",
+                    v.get("title").and_then(|x| x.as_str()).unwrap_or(""),
+                    v.get("artist").and_then(|x| x.as_str()).unwrap_or("")
+                )
+                .to_lowercase();
+                let t_hits = t_words.iter().filter(|w| hay.contains(**w)).count();
+                let need_t = if t_words.is_empty() { 1 } else { ((t_words.len() * 6 + 9) / 10).max(1) };
+                if !t_words.is_empty() && t_hits < need_t {
+                    return None;
+                }
+                let a_hits = a_words.iter().filter(|w| hay.contains(**w)).count();
+                if !a_words.is_empty() && a_hits == 0 {
+                    return None;
+                }
+                Some((t_hits * 4 + a_hits * 3, v))
+            }).max_by_key(|(s, _)| *s).map(|(_, v)| v);
+            if let Some(v) = best {
                 if let Some(mut m) = map_yt_search_to_mix_track(v, &label, &label, 96 - (ci * 3 + bi) as i32) {
                     let k = m.get("trackKey").and_then(|x| x.as_str()).unwrap_or("").to_string();
                     if seen_keys.insert(k) {
-                        let (st, sa, sc) = chunk[bi];
                         if !st.is_empty() {
                             m["title"] = json!(clean_text(st, 110));
                         }

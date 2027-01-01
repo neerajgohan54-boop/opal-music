@@ -1,5 +1,5 @@
 // Minimal offline-safe Service Worker enabling standalone PWA install on Mac, Windows, Linux, iOS & Android.
-const CACHE_NAME = 'opal-shell-v18';
+const CACHE_NAME = 'opal-shell-v19';
 const SHELL_ASSETS = [
   '/',
   '/styles.css',

@@ -1272,6 +1272,9 @@ function parseYtClockSec(text) {
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
 }
 
+const MIN_FULL_SONG_SEC = 115;
+const SHORT_CLIP_RE = /\b(shorts?|#shorts?|teaser|trailer|promo|snippet|preview|interlude|skit|reels?|tiktok|ringtone|whatsapp\s+status|intro\s+only|outro\s+only)\b/i;
+
 function cleanYtTrackTitleAndArtist(rawTitle, rawOwner) {
   let ownerRaw = String(rawOwner || '').trim();
   // Strip bogus playlist names YouTube Music puts in longBylineText (e.g. "Dunki (Official Playlist) | ...")
@@ -1283,16 +1286,29 @@ function cleanYtTrackTitleAndArtist(rawTitle, rawOwner) {
     .replace(/\s*\|\s*(?:Official\s*)?(?:Music\s*)?(?:Video|Audio|Lyric\w*|4K|HD|8K|Prod\.?.*|Latest.*|From\s+.*|Film\s+Version.*|T-Series|Zee\s*Music|Sony\s*Music.*)$/gi, '')
     .replace(/\s*\|\s*[^|]{0,48}(?:Ranbir|Alia|Shah\s*Rukh|Salman|Akshay|Varun|Kriti|Kiara|Shahid|Katrina|Deepika|Siddharth|Bhushan\s*Kumar|Amitabh|Taapsee|Vicky\s*Kaushal|Sara\s*Ali).*$/gi, '')
     .replace(/^(?:LYRICAL|FULL\s+VIDEO|FULL\s+SONG|OFFICIAL\s+VIDEO|JAWAN|DUNKI|SIMMBA|YODHA)\s*:\s*/i, '')
-    .replace(/\s*[\(\[](?:Official\s*(?:Music\s*)?(?:Video|Audio|Visualizer)|Lyric(?:s|\s*Video)?|Full\s*(?:Video|Song|Audio)|HD\s*4K|4K\s*Video|REMASTERED[^)\]]*|EXPLICIT|VIDEO\s*SONG|AUDIO|Spanish\s*Lyric\s*Video|Video|Song)[\)\]]\s*/gi, ' ')
+    .replace(/\s*[\(\[](?:Official\s*(?:Music\s*)?(?:Video|Audio|Visualizer)|Lyric(?:s|\s*Video)?|Full\s*(?:Video|Song|Audio)|(?:HD\s*)?4K(?:\s*(?:UPGRADE|REMASTER\w*|VIDEO))?|8K|HD|HQ|REMASTERED[^)\]]*|EXPLICIT|VIDEO\s*SONG|AUDIO|Spanish\s*Lyric\s*Video|Video|Song)[\)\]]\s*/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   let artist = ownerClean;
+  const ownerLow = ownerClean.toLowerCase();
   const genericOwner = /^(T-Series|Sony Music India|Zee Music Company|YRF|Saregama Music|Tips Official|Speed Records|Desi Music Factory|White Hill Music|Universal Music|Warner Music|Atlantic Records|VEVO|YouTube Music|Top Music Videos)$/i.test(ownerClean);
   const dashSplit = t.match(/^([^-–—]{2,42}?)\s+[-–—]\s+(.{2,90})$/);
   if (dashSplit) {
     const left = dashSplit[1].trim();
     const right = dashSplit[2].trim();
-    if (genericOwner && right.length >= 2) {
+    const leftLow = left.toLowerCase();
+    const rightLow = right.toLowerCase();
+    const ownerMatchesLeft = !genericOwner && ownerLow.length > 2 && (leftLow === ownerLow || leftLow.includes(ownerLow) || ownerLow.includes(leftLow));
+    const ownerMatchesRight = !genericOwner && ownerLow.length > 2 && (rightLow === ownerLow || rightLow.includes(ownerLow) || ownerLow.includes(rightLow));
+    if (ownerMatchesRight && !ownerMatchesLeft) {
+      // e.g. "Numb - Linkin Park" on channel "Linkin Park"
+      artist = right;
+      t = left;
+    } else if (ownerMatchesLeft && !ownerMatchesRight) {
+      // e.g. "Linkin Park - Numb" on channel "Linkin Park"
+      artist = left;
+      t = right;
+    } else if (genericOwner && right.length >= 2) {
       t = left;
     } else if (left.length <= 36 && right.length >= 2 && !/feat\.?|ft\.?|lyrical|official/i.test(left)) {
       artist = left;
@@ -1308,8 +1324,8 @@ function mapYtSearchToMixTrack(v, genre = 'Music', reason = 'YouTube Music Radio
   const rawTitle = String(v.title || '');
   const rawArtist = String(v.artist || '');
   const dur = Number(v.duration) || 0;
-  if (dur > 0 && (dur < 60 || dur > 480)) return null;
-  if (YT_NOISE_RE.test(rawTitle) || LONG_MIX_RE.test(rawTitle) || LIVE_STREAM_RE.test(rawTitle)) return null;
+  if (dur > 0 && (dur < MIN_FULL_SONG_SEC || dur > 480)) return null;
+  if (YT_NOISE_RE.test(rawTitle) || LONG_MIX_RE.test(rawTitle) || LIVE_STREAM_RE.test(rawTitle) || SHORT_CLIP_RE.test(rawTitle)) return null;
   const parsed = cleanYtTrackTitleAndArtist(rawTitle, rawArtist);
   return {
     id: `yt-${vid}`,
@@ -1791,7 +1807,7 @@ async function innertubeSearch(q, max, { allowLong = false } = {}) {
     const duration = parseYtDurationSec(v);
     const isLive = badgeLive || LIVE_STREAM_RE.test(title) || duration === 0;
     const isLongMix = duration > 480 || LONG_MIX_RE.test(title);
-    const isTooShort = duration > 0 && duration < 60;
+    const isTooShort = (duration > 0 && duration < MIN_FULL_SONG_SEC) || SHORT_CLIP_RE.test(title);
     const isNonMusic = /\b(reaction|reacts\b|trailer\b|teaser\b|making\s*of|behind\s*the\s*scenes|\bbts\b|interview|podcast|review\b|whatsapp\s+status|ringtone|upcoming\s+songs|stage\s+performance|awards?\s+stage|live\s+performance|concert\s+clip)\b/i.test(title);
     if (isLive || isLongMix || isTooShort) continue;
     rawList.push({ youtubeId: videoId, title, artist, thumbnail, duration, isLive: false, isLongMix: false, isNonMusic, _sc: scoreYtServerItem(title, artist, duration, false) });
@@ -2585,7 +2601,25 @@ async function resolveSeedsToYtTracks(seeds, label = 'Imported') {
     resList.forEach((sr, bi) => {
       if (sr.status !== 'fulfilled' || !Array.isArray(sr.value) || !sr.value.length) return;
       const seed = batch[bi];
-      const v = sr.value[0];
+      const normT = normalizeBaseTitle(seed.title || '');
+      const tWords = normT.split(/\s+/).filter((w) => w.length > 2);
+      const aWords = String(seed.artist || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+      let v = null;
+      let bestSc = -1;
+      for (const cand of sr.value) {
+        const dur = Number(cand?.duration) || 0;
+        if (dur > 0 && (dur < MIN_FULL_SONG_SEC || dur > 480)) continue;
+        if (SHORT_CLIP_RE.test(String(cand?.title || ''))) continue;
+        const hay = `${cand?.title || ''} ${cand?.artist || ''}`.toLowerCase();
+        const tHits = tWords.filter((w) => hay.includes(w)).length;
+        const needT = tWords.length ? Math.max(1, Math.ceil(tWords.length * 0.6)) : 0;
+        if (tWords.length && tHits < needT) continue;
+        const aHits = aWords.filter((w) => hay.includes(w)).length;
+        if (aWords.length && aHits === 0) continue;
+        const sc = tHits * 4 + aHits * 3;
+        if (sc > bestSc) { bestSc = sc; v = cand; }
+      }
+      if (!v) return;
       const m = mapYtSearchToMixTrack(v, label, label, 96 - (i + bi));
       if (!m || seenKeys.has(m.trackKey)) return;
       seenKeys.add(m.trackKey);

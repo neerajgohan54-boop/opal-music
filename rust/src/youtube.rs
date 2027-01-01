@@ -34,8 +34,13 @@ static PIPE_TAIL_RE: LazyLock<Regex> = LazyLock::new(|| {
 static PREFIX_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:LYRICAL|FULL\s+VIDEO|FULL\s+SONG|OFFICIAL\s+VIDEO|JAWAN|DUNKI|SIMMBA|YODHA)\s*:\s*").unwrap()
 });
+const MIN_FULL_SONG_SEC: u64 = 115;
+
+static SHORT_CLIP_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(\b(?:shorts?|teaser|trailer|promo|snippet|preview|interlude|skit|reels?|tiktok|ringtone|whatsapp\s+status|intro\s+only|outro\s+only)\b|#shorts?)").unwrap()
+});
 static PAREN_CLEAN_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)\s*[\(\[](?:Official\s*(?:Music\s*)?(?:Video|Audio|Visualizer)|Lyric(?:s|\s*Video)?|Full\s*(?:Video|Song|Audio)|HD\s*4K|4K\s*Video|REMASTERED[^)\]]*|EXPLICIT|VIDEO\s*SONG|AUDIO|Spanish\s*Lyric\s*Video|Video|Song)[\)\]]\s*").unwrap()
+    Regex::new(r"(?i)\s*[\(\[](?:Official\s*(?:Music\s*)?(?:Video|Audio|Visualizer)|Lyric(?:s|\s*Video)?|Full\s*(?:Video|Song|Audio)|(?:HD\s*)?4K(?:\s*(?:UPGRADE|REMASTER\w*|VIDEO))?|8K|HD|HQ|REMASTERED[^)\]]*|EXPLICIT|VIDEO\s*SONG|AUDIO|Spanish\s*Lyric\s*Video|Video|Song)[\)\]]\s*").unwrap()
 });
 static DASH_SPLIT_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^([^-–—]{2,42}?)\s+[-–—]\s+(.{2,90})$").unwrap());
@@ -114,7 +119,7 @@ fn score_yt_item(title: &str, artist: &str, duration: u64) -> i32 {
     if OFFICIAL_VIDEO_RE.is_match(title) {
         sc += 4;
     }
-    if (90..=420).contains(&duration) {
+    if (120..=420).contains(&duration) {
         sc += 5;
     }
     if LYRIC_PENALTY_RE.is_match(title) {
@@ -123,8 +128,8 @@ fn score_yt_item(title: &str, artist: &str, duration: u64) -> i32 {
     if LONG_MIX_RE.is_match(title) || duration > 660 {
         sc -= 20;
     }
-    if duration > 0 && duration < 55 {
-        sc -= 18;
+    if duration > 0 && duration < MIN_FULL_SONG_SEC {
+        sc -= 30;
     }
     sc
 }
@@ -149,12 +154,23 @@ pub fn clean_yt_track_title_and_artist(raw_title: &str, raw_owner: &str) -> (Str
     let t = PAREN_CLEAN_RE.replace_all(&t, " ");
     let mut t = MULTI_WS_RE.replace_all(&t, " ").trim().to_string();
     let mut artist = owner_clean.clone();
+    let owner_low = owner_clean.to_lowercase();
     let is_generic = GENERIC_OWNER_RE.is_match(&owner_clean);
 
     if let Some(caps) = DASH_SPLIT_RE.captures(&t.clone()) {
         let left = caps.get(1).map(|m| m.as_str().trim()).unwrap_or("");
         let right = caps.get(2).map(|m| m.as_str().trim()).unwrap_or("");
-        if is_generic && right.len() >= 2 {
+        let left_low = left.to_lowercase();
+        let right_low = right.to_lowercase();
+        let owner_left = !is_generic && owner_low.len() > 2 && (left_low == owner_low || left_low.contains(&owner_low) || owner_low.contains(&left_low));
+        let owner_right = !is_generic && owner_low.len() > 2 && (right_low == owner_low || right_low.contains(&owner_low) || owner_low.contains(&right_low));
+        if owner_right && !owner_left {
+            artist = right.to_string();
+            t = left.to_string();
+        } else if owner_left && !owner_right {
+            artist = left.to_string();
+            t = right.to_string();
+        } else if is_generic && right.len() >= 2 {
             t = left.to_string();
         } else if left.len() <= 36 && right.len() >= 2 && !LEFT_SKIP_RE.is_match(left) {
             artist = left.to_string();
@@ -182,12 +198,13 @@ pub fn map_yt_search_to_mix_track(
     let raw_title = v.get("title").and_then(|x| x.as_str()).unwrap_or("");
     let raw_artist = v.get("artist").and_then(|x| x.as_str()).unwrap_or("");
     let dur = v.get("duration").and_then(|x| x.as_u64()).unwrap_or(0);
-    if dur > 0 && !(60..=480).contains(&dur) {
+    if dur > 0 && !(MIN_FULL_SONG_SEC..=480).contains(&dur) {
         return None;
     }
     if YT_NOISE_RE.is_match(raw_title)
         || LONG_MIX_RE.is_match(raw_title)
         || LIVE_STREAM_RE.is_match(raw_title)
+        || SHORT_CLIP_RE.is_match(raw_title)
     {
         return None;
     }
@@ -359,7 +376,7 @@ pub async fn innertube_search(state: &AppState, q: &str, max: usize) -> Vec<Valu
             .unwrap_or(false);
         let dur_text = runs_text(v.get("lengthText"));
         let duration = parse_yt_clock_sec(&dur_text);
-        if badge_live || LIVE_STREAM_RE.is_match(&title) || duration == 0 || duration > 480 || duration < 60 || LONG_MIX_RE.is_match(&title) {
+        if badge_live || LIVE_STREAM_RE.is_match(&title) || SHORT_CLIP_RE.is_match(&title) || duration == 0 || duration > 480 || duration < MIN_FULL_SONG_SEC || LONG_MIX_RE.is_match(&title) {
             continue;
         }
         let is_non_music = NON_MUSIC_RE.is_match(&title);

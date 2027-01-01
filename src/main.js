@@ -39,7 +39,7 @@ import {
   getSupportedVideoExportMime,
 } from './exporter.js';
 
-const FULL_SONG_CACHE_KEY = 'opal_full_song_cache_v2';
+const FULL_SONG_CACHE_KEY = 'opal_full_song_cache_v3';
 const RECENT_SEARCH_KEY = 'opal_recent_searches_v1';
 
 // All Opal visual modes (Full 3D Holo-Deck & Disco) are free for everyone!
@@ -1249,6 +1249,14 @@ async function loadTrackLyrics(track) {
 }
 
 async function playTrack(track, { startAt = 0, autoPlay = true, fromRemote = false, keepQueue = false, isHistoryBack = false, skipHistory = false, keepResumeBanner = false } = {}) {
+  if (!track) return;
+  if (!fromRemote && track.source === 'preview' && autoPlay && !state.partyRoom) {
+    return playFullSongForPreview(track, { keepQueue });
+  }
+  if (!fromRemote && track.source === 'youtube' && autoPlay && Number(track.duration) > 0 && Number(track.duration) < MIN_FULL_SONG_SEC && (state.localQueue.length > 0)) {
+    toast(`Skipped short clip "${track.title}"`);
+    return playNext({ fromEnded: true });
+  }
   const prevTrack = state.currentTrack;
   const isNewSong = track?.trackKey !== prevTrack?.trackKey;
   const prevArtistKey = primaryArtistKey(prevTrack?.artist);
@@ -3832,7 +3840,7 @@ async function populateRelatedQueue(track, { appendOnly = false } = {}) {
     const data = await res.json();
     if (seq !== state.relatedQueueSeq || state.partyRoom || !state.autoRelatedQueue || state.strictQueueContext) return;
 
-    const isCleanSong = (item) => Boolean(item) && !item.isLive && !item.isShort && !item.isNonMusicVideo && !item.isLongMix && (!Number(item.duration) || Number(item.duration) <= 480);
+    const isCleanSong = (item) => Boolean(item) && !item.isLive && !item.isShort && !item.isNonMusicVideo && !item.isLongMix && !SHORT_CLIP_RE.test(String(item.title || '')) && (!Number(item.duration) || (Number(item.duration) >= MIN_FULL_SONG_SEC && Number(item.duration) <= 480));
     const liveTracks = (Array.isArray(data?.tracks) ? data.tracks : []).filter(isCleanSong).map((t, i) => assignThemeSeed({ ...t, isRelated: true, reason: t.reason || 'YouTube Mix' }, i));
 
     const currentPinned = state.localQueue.filter((q) => q && q.userPinned && q.trackKey !== track.trackKey);
@@ -4743,13 +4751,49 @@ async function openPlaylistModal(track, { defaultKind = '' } = {}) {
   $('playlist-modal').classList.remove('hidden');
 }
 
+const MIN_FULL_SONG_SEC = 115;
+const SHORT_CLIP_RE = /\b(shorts?|#shorts?|teaser|trailer|promo|snippet|preview|interlude|skit|reels?|tiktok|ringtone|whatsapp\s+status|intro\s+only|outro\s+only)\b/i;
+
+function pickStrictYtMatch(candidates, track) {
+  if (!Array.isArray(candidates) || !candidates.length || !track) return null;
+  const norm = (str) => String(str || '').toLowerCase()
+    .replace(/\((?:from|feat\.?|ft\.?|official|remaster|remix|version|live|acoustic|bonus)[^)]*\)/gi, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const tWords = norm(track.title).split(/\s+/).filter((w) => w.length > 2);
+  const aWords = norm(track.artist).split(/\s+/).filter((w) => w.length > 2 && !/^(the|and|feat|ft|music|official|various|artists)$/.test(w));
+  let best = null;
+  let bestScore = -999;
+  for (const r of candidates) {
+    if (!r || !r.youtubeId) continue;
+    const dur = Number(r.duration) || 0;
+    if (r.isLive || r.isLongMix || r.isShort || r.isNonMusicVideo) continue;
+    if (dur > 0 && (dur < MIN_FULL_SONG_SEC || dur > 480)) continue;
+    if (SHORT_CLIP_RE.test(String(r.title || ''))) continue;
+    const hay = norm(`${r.title || ''} ${r.artist || ''}`);
+    const tHits = tWords.filter((w) => hay.includes(w)).length;
+    const needT = tWords.length ? Math.max(1, Math.ceil(tWords.length * 0.65)) : 0;
+    if (tWords.length && tHits < needT) continue;
+    const aHits = aWords.filter((w) => hay.includes(w)).length;
+    if (aWords.length && aHits === 0) continue;
+    const score = tHits * 4 + aHits * 3 + (r.audioScore || 0) + (dur >= MIN_FULL_SONG_SEC ? 4 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
+  return best;
+}
+
 async function resolvePlayableYouTubeTrack(track) {
   if (!track) return null;
   if (track.source === 'youtube' || track.source === 'studio') return track;
   if (track.source === 'local') return null;
 
   const cached = state.fullSongCache.get(track.trackKey);
-  if (cached) return cached;
+  if (cached && (!Number(cached.duration) || Number(cached.duration) >= MIN_FULL_SONG_SEC)) return cached;
 
   const localMatch = findInMemoryYtMatch(track);
   if (localMatch) {
@@ -4770,7 +4814,7 @@ async function resolvePlayableYouTubeTrack(track) {
 
   const diskHit = getCachedYouTubeSearch(`${track.title} ${track.artist}`, true);
   if (diskHit?.results?.length) {
-    const hit = diskHit.results.find((r) => !r.isShort && !r.isNonMusicVideo) || diskHit.results[0];
+    const hit = pickStrictYtMatch(diskHit.results, track);
     if (hit) {
       const full = buildYtTrackObj(hit, {
         title: track.title,
@@ -4792,9 +4836,9 @@ async function resolvePlayableYouTubeTrack(track) {
   const ytRes = await searchYouTubeCatalog(
     `${track.title} ${track.artist}`,
     state.ytSessionKey,
-    { audioBias: true, maxResults: 8, queryArtist: track.artist }
+    { audioBias: true, maxResults: 10, queryArtist: track.artist }
   );
-  const hit = (ytRes.results || []).find((r) => !r.isLive && !r.isLongMix && !r.isShort && !r.isNonMusicVideo && (!Number(r.duration) || Number(r.duration) <= 480));
+  const hit = pickStrictYtMatch(ytRes.results || [], track);
   if (!hit) return null;
   const full = buildYtTrackObj(hit, {
     title: track.title,
@@ -4895,26 +4939,7 @@ function buildYtTrackObj(item, overrides = {}) {
 function findInMemoryYtMatch(previewTrack) {
   const pool = state.ytSearchResults || [];
   if (!pool.length) return null;
-  const norm = (str) => String(str || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').trim();
-  const titleWords = norm(previewTrack.title).split(/\s+/).filter((w) => w.length > 2);
-  const artistWords = norm(previewTrack.artist).split(/\s+/).filter((w) => w.length > 2);
-  if (!titleWords.length) return null;
-
-  let best = null;
-  let bestScore = -999;
-  for (const item of pool) {
-    if (item.isShort || item.isNonMusicVideo) continue;
-    const hay = norm(`${item.title} ${item.artist}`);
-    const titleHits = titleWords.filter((w) => hay.includes(w)).length;
-    if (titleHits < Math.ceil(titleWords.length * 0.6)) continue;
-    const artistHits = artistWords.filter((w) => hay.includes(w)).length;
-    const score = titleHits * 3 + artistHits * 2 + (item.audioScore || 0);
-    if (score > bestScore) {
-      bestScore = score;
-      best = item;
-    }
-  }
-  return bestScore >= 4 ? best : null;
+  return pickStrictYtMatch(pool, previewTrack);
 }
 
 async function playFullSongForPreview(previewTrack, { keepQueue = false, fallbackOnly = false } = {}) {
@@ -4933,12 +4958,12 @@ async function playFullSongForPreview(previewTrack, { keepQueue = false, fallbac
     }
     toast(err.message || 'Full song unavailable right now.');
   }
-  if (!fallbackOnly) {
-    toast('Playing catalog audio preview while YouTube stream loads.');
-    playTrack(previewTrack, { startAt: 0, autoPlay: true, keepQueue });
-  } else {
-    toast(`Could not stream "${previewTrack.title}" — skipping to next track.`);
+  const hasQueueNext = (state.partyRoom ? state.partyQueue.length : state.localQueue.length) > 0;
+  if (fallbackOnly || hasQueueNext) {
+    toast(`Skipping "${previewTrack.title}" — no full matching studio version found.`);
     playNext();
+  } else {
+    toast(`No full-length match found for "${previewTrack.title}" — try searching YouTube directly.`);
   }
 }
 

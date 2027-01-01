@@ -83,31 +83,24 @@
           <span class="brand-text">Opal</span>
         </a>
 
-        <form id="yt-url-form" class="yt-search-form topbar-search-form" autocomplete="off">
-          <span class="material-symbols-rounded yt-search-icon" aria-hidden="true">search</span>
-          <input
-            id="yt-url-input"
-            type="text"
-            placeholder="Search songs, artists, albums — or paste YouTube / Spotify link…"
-            aria-label="Search music or paste YouTube or Spotify URL"
-            aria-autocomplete="list"
-            aria-controls="search-suggestions"
-          />
-          <button type="submit" id="yt-load-btn" class="pill-btn primary-filled">
-            <span class="material-symbols-rounded">search</span>
-            <span class="btn-label-desktop">Search</span>
-          </button>
-          <button
-            type="button"
-            id="yt-queue-btn"
-            class="icon-btn glass-chip"
-            title="Add link to queue"
-            aria-label="Add link to queue"
-          >
-            <span class="material-symbols-rounded">playlist_add</span>
-          </button>
-          <div id="search-suggestions" class="search-suggestions glass-panel hidden" role="listbox" aria-label="Search suggestions"></div>
-        </form>
+        <button
+          type="button"
+          id="topbar-now-playing"
+          class="topbar-np-bubble lyrics-only"
+          title="Live lyrics — tap to open Player or Fullscreen"
+          aria-label="Live rolling lyrics"
+        >
+          <span id="topbar-np-lyric-viewport" class="topbar-np-lyric-viewport" aria-live="polite">
+            <span id="topbar-np-lyric-track" class="topbar-np-lyric-track is-rolling">
+              <span class="topbar-np-lyric-group">
+                <span id="topbar-np-lyric-cur" class="topbar-np-lyric-cur">Cold Wind Blows · Eminem</span>
+                <span class="topbar-np-lyric-sep" aria-hidden="true">·</span>
+                <span id="topbar-np-lyric-next" class="topbar-np-lyric-next">Loading synced lyrics…</span>
+              </span>
+              <span id="topbar-np-lyric-clone" class="topbar-np-lyric-group clone" aria-hidden="true"></span>
+            </span>
+          </span>
+        </button>
 
         <div class="topbar-actions">
           <button
@@ -245,36 +238,59 @@
 
       <!-- Keyless YouTube Innertube search & recommendations active (zero API key required) -->
 
-      <!-- Segmented Navigation Bar -->
-      <nav class="nav-rail glass-panel" aria-label="Sections">
-        <button type="button" class="nav-tab active" data-view="listen" id="tab-listen">
-          <span class="material-symbols-rounded">graphic_eq</span>
-          <span>Listen</span>
-        </button>
-        <button type="button" class="nav-tab" data-view="albums" id="tab-albums">
-          <span class="material-symbols-rounded">album</span>
-          <span>Albums</span>
-        </button>
-        <button type="button" class="nav-tab" data-view="trending" id="tab-trending">
-          <span class="material-symbols-rounded">trending_up</span>
-          <span>Top 100</span>
-        </button>
-        <button type="button" class="nav-tab" data-view="youtube" id="tab-youtube">
-          <span class="material-symbols-rounded">play_circle</span>
-          <span>YouTube</span>
-        </button>
-        <button type="button" class="nav-tab" data-view="myfiles" id="tab-myfiles">
-          <span class="material-symbols-rounded">folder_open</span>
-          <span>My Files</span>
-        </button>
-        <button type="button" class="nav-tab" data-view="studio" id="tab-studio">
-          <span class="material-symbols-rounded">download</span>
-          <span>Studio</span>
-        </button>
-        <button type="button" class="nav-tab" data-view="library" id="tab-library">
-          <span class="material-symbols-rounded">library_music</span>
-          <span>Library</span>
-        </button>
+      <!-- Navigation Rail with Search Bar in the Listen slot -->
+      <nav class="nav-rail glass-panel" aria-label="Search and sections">
+        <form id="yt-url-form" class="yt-search-form nav-search-form" autocomplete="off">
+          <span class="material-symbols-rounded yt-search-icon" aria-hidden="true">search</span>
+          <input
+            id="yt-url-input"
+            type="text"
+            placeholder="Search songs, artists, albums — or paste link…"
+            aria-label="Search music or paste YouTube or Spotify URL"
+            aria-autocomplete="list"
+            aria-controls="search-suggestions"
+          />
+          <button type="submit" id="yt-load-btn" class="pill-btn primary-filled">
+            <span class="material-symbols-rounded">search</span>
+            <span class="btn-label-desktop">Search</span>
+          </button>
+          <button
+            type="button"
+            id="yt-queue-btn"
+            class="icon-btn glass-chip"
+            title="Add link to queue"
+            aria-label="Add link to queue"
+          >
+            <span class="material-symbols-rounded">playlist_add</span>
+          </button>
+          <div id="search-suggestions" class="search-suggestions glass-panel hidden" role="listbox" aria-label="Search suggestions"></div>
+        </form>
+        <div class="nav-rail-tabs" role="tablist" aria-label="Browse sections">
+          <button type="button" class="nav-tab" data-view="albums" id="tab-albums">
+            <span class="material-symbols-rounded">album</span>
+            <span>Albums</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="trending" id="tab-trending">
+            <span class="material-symbols-rounded">trending_up</span>
+            <span>Top 100</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="youtube" id="tab-youtube">
+            <span class="material-symbols-rounded">play_circle</span>
+            <span>YouTube</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="myfiles" id="tab-myfiles">
+            <span class="material-symbols-rounded">folder_open</span>
+            <span>My Files</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="studio" id="tab-studio">
+            <span class="material-symbols-rounded">download</span>
+            <span>Studio</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="library" id="tab-library">
+            <span class="material-symbols-rounded">library_music</span>
+            <span>Library</span>
+          </button>
+        </div>
       </nav>
 
       <!-- Main Workspace -->
