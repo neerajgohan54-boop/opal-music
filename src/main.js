@@ -5330,9 +5330,11 @@ function setTabFocused(active) {
 
 // ---- Navigation ----
 function setView(view, { keepSearch = false } = {}) {
+  beginThemeSwitchSnap();
   if (view === 'flac') view = 'listen';
   state.activeView = view;
   state.currentPage = 1;
+  if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'instant' });
   if (!keepSearch && state.searchQuery) {
     state.searchQuery = '';
     state.fullSearchResults = null;
@@ -6103,14 +6105,16 @@ function drawFrame(nowMs = performance.now()) {
         });
       }
     }
-  } else if (state.gfxTier !== 'low') {
+  } else if (state.gfxTier !== 'low' && !state.cinemaMode && state.isPlaying) {
     if (state.gfxTier === 'full') liquidBg.setEnergy(energyVal);
-    if (!state.lastRgbPulseMs || nowMs - state.lastRgbPulseMs > 420) {
+    if (!state.lastRgbPulseMs || nowMs - state.lastRgbPulseMs > 600) {
       state.lastRgbPulseMs = nowMs;
       const pulseStr = energyVal.toFixed(2);
-      document.documentElement.style.setProperty('--rgb-pulse', pulseStr);
-      const rgbLayer = $('rgb-ambient-layer');
-      if (rgbLayer) rgbLayer.style.setProperty('--rgb-pulse', pulseStr);
+      if (state._lastRgbPulseStr !== pulseStr) {
+        state._lastRgbPulseStr = pulseStr;
+        const rgbLayer = $('rgb-ambient-layer');
+        if (rgbLayer) rgbLayer.style.setProperty('--rgb-pulse', pulseStr);
+      }
     }
   }
 
@@ -6129,61 +6133,85 @@ function drawFrame(nowMs = performance.now()) {
     }
   }
 
-  // 2. Material 3 Expressive Wavy Scrubber
-  const ww = waveCanvas.width;
-  const wh = waveCanvas.height;
-  waveCtx.clearRect(0, 0, ww, wh);
-  const midY = wh / 2;
-  const thumbX = Math.max(8, Math.min(ww - 8, progress * ww));
-  const amp = state.isPlaying ? 5.2 : 0.8;
-  state.wavePhase += state.isPlaying ? 0.095 : 0.015;
+  // 2. Material 3 Expressive Wavy Scrubber (skip painting when hidden behind Cinema Mode)
+  if (!state.cinemaMode) {
+    const ww = waveCanvas.width;
+    const wh = waveCanvas.height;
+    waveCtx.clearRect(0, 0, ww, wh);
+    const midY = wh / 2;
+    const thumbX = Math.max(8, Math.min(ww - 8, progress * ww));
+    const amp = state.isPlaying ? 5.2 : 0.8;
+    state.wavePhase += state.isPlaying ? 0.095 : 0.015;
 
-  waveCtx.strokeStyle = trackBg;
-  waveCtx.lineWidth = 4;
-  waveCtx.lineCap = 'round';
-  waveCtx.beginPath();
-  waveCtx.moveTo(thumbX, midY);
-  waveCtx.lineTo(ww - 6, midY);
-  waveCtx.stroke();
+    waveCtx.strokeStyle = trackBg;
+    waveCtx.lineWidth = 4;
+    waveCtx.lineCap = 'round';
+    waveCtx.beginPath();
+    waveCtx.moveTo(thumbX, midY);
+    waveCtx.lineTo(ww - 6, midY);
+    waveCtx.stroke();
 
-  waveCtx.strokeStyle = primaryCol;
-  waveCtx.lineWidth = 4.2;
-  waveCtx.beginPath();
-  for (let x = 6; x <= thumbX; x += 2) {
-    const y = midY + Math.sin(x * 0.085 - state.wavePhase * 1.3) * amp;
-    if (x === 6) waveCtx.moveTo(x, y);
-    else waveCtx.lineTo(x, y);
+    waveCtx.strokeStyle = primaryCol;
+    waveCtx.lineWidth = 4.2;
+    waveCtx.beginPath();
+    for (let x = 6; x <= thumbX; x += 2) {
+      const y = midY + Math.sin(x * 0.085 - state.wavePhase * 1.3) * amp;
+      if (x === 6) waveCtx.moveTo(x, y);
+      else waveCtx.lineTo(x, y);
+    }
+    waveCtx.stroke();
+
+    waveCtx.fillStyle = primaryCol;
+    waveCtx.beginPath();
+    waveCtx.roundRect(thumbX - 4, midY - 10, 8, 20, 4);
+    waveCtx.fill();
   }
-  waveCtx.stroke();
 
-  waveCtx.fillStyle = primaryCol;
-  waveCtx.beginPath();
-  waveCtx.roundRect(thumbX - 4, midY - 10, 8, 20, 4);
-  waveCtx.fill();
-
-  // Timecodes & Lock-Screen Media Session position state
+  // Timecodes & Lock-Screen Media Session position state (write ONLY when value changes!)
   if (!state.isScrubbing) {
     const pctStr = `${Math.round(progress * 1000) / 10}%`;
-    $('time-current').textContent = isLive ? (state.isPlaying ? 'LIVE' : '0:00') : formatTime(pos);
-    $('time-total').textContent = isLive ? 'LIVE' : formatTime(dur);
-    const mt = $('mini-time');
-    if (mt) mt.textContent = isLive ? 'LIVE' : (dur > 0 ? `${formatTime(pos)} / ${formatTime(dur)}` : formatTime(pos));
-    const sf = $('space-scrubber-fill');
-    if (sf) sf.style.width = pctStr;
-    if ($('space-time-cur')) $('space-time-cur').textContent = isLive ? 'LIVE' : formatTime(pos);
-    if ($('space-time-tot')) $('space-time-tot').textContent = isLive ? 'LIVE' : formatTime(dur);
-    const pf = $('popup-progress-fill');
-    if (pf) pf.style.width = pctStr;
-    waveCanvas.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
-    const fill = $('mini-progress-fill');
-    if (fill) fill.style.width = pctStr;
-    syncTopbarLyrics(pos, dur, false);
-    if (state.cinemaMode) {
+    const curStr = isLive ? (state.isPlaying ? 'LIVE' : '0:00') : formatTime(pos);
+    const totStr = isLive ? 'LIVE' : formatTime(dur);
+    const miniStr = isLive ? 'LIVE' : (dur > 0 ? `${curStr} / ${totStr}` : curStr);
+    const ariaVal = String(Math.round(progress * 100));
+
+    if (state._lastUiCur !== curStr) {
+      state._lastUiCur = curStr;
+      $('time-current').textContent = curStr;
+      if ($('space-time-cur')) $('space-time-cur').textContent = isLive ? 'LIVE' : curStr;
+      if ($('cinema-time-cur')) $('cinema-time-cur').textContent = isLive ? 'LIVE' : curStr;
+    }
+    if (state._lastUiTot !== totStr) {
+      state._lastUiTot = totStr;
+      $('time-total').textContent = totStr;
+      if ($('space-time-tot')) $('space-time-tot').textContent = totStr;
+      if ($('cinema-time-tot')) $('cinema-time-tot').textContent = totStr;
+    }
+    if (state._lastUiMini !== miniStr) {
+      state._lastUiMini = miniStr;
+      const mt = $('mini-time');
+      if (mt) mt.textContent = miniStr;
+    }
+    if (state._lastUiPct !== pctStr) {
+      state._lastUiPct = pctStr;
+      const sf = $('space-scrubber-fill');
+      if (sf) sf.style.width = pctStr;
+      const pf = $('popup-progress-fill');
+      if (pf) pf.style.width = pctStr;
+      const fill = $('mini-progress-fill');
+      if (fill) fill.style.width = pctStr;
       const cf = $('cinema-scrubber-fill');
       if (cf) cf.style.width = pctStr;
-      if ($('cinema-time-cur')) $('cinema-time-cur').textContent = isLive ? 'LIVE' : formatTime(pos);
-      if ($('cinema-time-tot')) $('cinema-time-tot').textContent = isLive ? 'LIVE' : formatTime(dur);
+      if (state.pipWindow && !state.pipWindow.closed) {
+        const pFill = state.pipWindow.document.getElementById('pip-fill');
+        if (pFill) pFill.style.width = pctStr;
+      }
     }
+    if (state._lastUiAria !== ariaVal) {
+      state._lastUiAria = ariaVal;
+      waveCanvas.setAttribute('aria-valuenow', ariaVal);
+    }
+    syncTopbarLyrics(pos, dur, false);
     if (state.currentTrack?.source === 'youtube' && state.isPlaying && typeof window._opalTickVideoColors === 'function') {
       window._opalTickVideoColors(pos, dur, nowMs);
     }
@@ -6197,10 +6225,6 @@ function drawFrame(nowMs = performance.now()) {
       saveResumeState(false);
     }
     updateUpNext3DCard(pos, dur, isLive);
-    if (state.pipWindow && !state.pipWindow.closed) {
-      const pFill = state.pipWindow.document.getElementById('pip-fill');
-      if (pFill) pFill.style.width = pctStr;
-    }
     if (!isLive && dur > 0 && 'mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function' && nowMs - state.lastMediaPosUpdate > 1000) {
       state.lastMediaPosUpdate = nowMs;
       try {
@@ -7538,8 +7562,10 @@ function syncCinemaUI() {
 }
 
 function enterCinemaMode({ autoFindVideo = false } = {}) {
+  beginThemeSwitchSnap();
   if (state.spaceOpen) closeSpaceFullscreen();
   if (state.discoOpen) closeDiscoFullscreen();
+  if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
   state.cinemaMode = true;
   state.cinemaMinimal = false;
   state.ytViewMode = 'video';
@@ -7565,6 +7591,7 @@ function enterCinemaMode({ autoFindVideo = false } = {}) {
 }
 
 function exitCinemaMode({ showButtons = true, resetSavedVideo = true } = {}) {
+  beginThemeSwitchSnap();
   if (typeof window._opalStopLiveFrameSync === 'function') window._opalStopLiveFrameSync();
   state.cinemaMode = false;
   state.cinemaMinimal = false;

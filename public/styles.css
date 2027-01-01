@@ -887,7 +887,7 @@ input[type='range'] {
   border-radius: var(--radius-pill);
   cursor: pointer;
   backdrop-filter: blur(12px);
-  transition: all 0.25s var(--ease-expressive);
+  transition: transform 0.25s var(--ease-expressive), background-color 0.25s var(--ease-expressive), border-color 0.25s var(--ease-expressive), color 0.25s var(--ease-expressive), opacity 0.25s var(--ease-expressive);
 }
 
 .filter-pill.active {
@@ -1115,7 +1115,7 @@ input[type='range'] {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: all 0.25s var(--ease-expressive);
+  transition: transform 0.25s var(--ease-expressive), background-color 0.25s var(--ease-expressive), border-color 0.25s var(--ease-expressive), color 0.25s var(--ease-expressive), opacity 0.25s var(--ease-expressive);
 }
 
 .side-tab.active {
@@ -1816,7 +1816,7 @@ html[data-theme='dark'] .leave-btn {
   border-radius: var(--radius-pill);
   cursor: pointer;
   backdrop-filter: blur(12px);
-  transition: all 0.22s var(--ease-expressive);
+  transition: transform 0.22s var(--ease-expressive), background-color 0.22s var(--ease-expressive), border-color 0.22s var(--ease-expressive), color 0.22s var(--ease-expressive), opacity 0.22s var(--ease-expressive);
 }
 
 .genre-chip:hover {
@@ -2076,7 +2076,7 @@ html[data-theme='light'] .glass-panel {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.22s var(--ease-expressive);
+  transition: transform 0.22s var(--ease-expressive), background-color 0.22s var(--ease-expressive), border-color 0.22s var(--ease-expressive), color 0.22s var(--ease-expressive), opacity 0.22s var(--ease-expressive);
 }
 
 .search-src-btn.active {
@@ -2264,7 +2264,7 @@ html[data-theme='light'] .glass-panel {
   align-items: center;
   gap: 4px;
   cursor: pointer;
-  transition: all 0.22s var(--ease-expressive);
+  transition: transform 0.22s var(--ease-expressive), background-color 0.22s var(--ease-expressive), border-color 0.22s var(--ease-expressive), color 0.22s var(--ease-expressive), opacity 0.22s var(--ease-expressive);
 }
 
 .yt-mode-btn .material-symbols-rounded {
@@ -2374,7 +2374,7 @@ html[data-theme='light'] .glass-panel {
   align-items: center;
   gap: 3px;
   white-space: nowrap;
-  transition: all 0.2s var(--ease-expressive);
+  transition: transform 0.2s var(--ease-expressive), background-color 0.2s var(--ease-expressive), border-color 0.2s var(--ease-expressive), color 0.2s var(--ease-expressive), opacity 0.2s var(--ease-expressive);
 }
 
 .card-full-btn:hover {
@@ -3319,7 +3319,7 @@ input,
   align-items: center;
   gap: 3px;
   cursor: pointer;
-  transition: all 0.2s var(--ease-expressive);
+  transition: transform 0.2s var(--ease-expressive), background-color 0.2s var(--ease-expressive), border-color 0.2s var(--ease-expressive), color 0.2s var(--ease-expressive), opacity 0.2s var(--ease-expressive);
 }
 
 .auto-radio-pill .material-symbols-rounded {
@@ -3480,7 +3480,7 @@ input,
   justify-content: center;
   gap: 4px;
   cursor: pointer;
-  transition: all 0.2s var(--ease-expressive);
+  transition: transform 0.2s var(--ease-expressive), background-color 0.2s var(--ease-expressive), border-color 0.2s var(--ease-expressive), color 0.2s var(--ease-expressive), opacity 0.2s var(--ease-expressive);
 }
 
 .page-btn:hover:not(:disabled) {
@@ -3718,7 +3718,7 @@ body.rgb-active.is-playing .hero-deck.has-yt .yt-bezel {
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: all 0.2s var(--ease-expressive);
+  transition: transform 0.2s var(--ease-expressive), background-color 0.2s var(--ease-expressive), border-color 0.2s var(--ease-expressive), color 0.2s var(--ease-expressive), opacity 0.2s var(--ease-expressive);
 }
 
 .viz-pill:hover {
@@ -10380,21 +10380,20 @@ body.cinema-mode {
   transition: background 0.65s ease, box-shadow 0.65s ease;
 }
 
-/* Keep the full-screen Cinema video wrapped in the live adaptive glow without obscuring the aura behind it */
+/* Let .cinema-ambient-aura own the live adaptive background cleanly (no competing orange/red layer!) */
 body.cinema-mode #yt-frame-wrap {
-  background:
-    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--art-c1, #56d6e5) 26%, transparent), transparent 65%),
-    radial-gradient(circle at 80% 80%, color-mix(in srgb, var(--art-c2, #ff2bd6) 24%, transparent), transparent 72%) !important;
-  transition: background 0.65s ease;
+  background: transparent !important;
+  transition: none !important;
 }
 
 body.cinema-mode #yt-frame-wrap .yt-bezel {
   background: #000 !important;
 }
 
-/* Frame Cinema video gently above dock & below topbar so ALL buttons stay crisp, visible & never trapped behind iframe! */
+/* Frame Cinema video cleanly below topbar & above dock so ALL buttons stay crisp and unobstructed */
 body.cinema-mode:not(.cinema-minimal-active) #yt-frame-wrap {
-  padding: max(68px, calc(env(safe-area-inset-top) + 60px)) clamp(10px, 2vw, 28px) max(94px, calc(env(safe-area-inset-bottom) + 86px)) !important;
+  box-sizing: border-box !important;
+  padding: max(88px, calc(env(safe-area-inset-top) + 80px)) clamp(12px, 2vw, 28px) max(100px, calc(env(safe-area-inset-bottom) + 92px)) !important;
   align-items: center;
   justify-content: center;
 }
@@ -10402,12 +10401,10 @@ body.cinema-mode:not(.cinema-minimal-active) #yt-frame-wrap {
 body.cinema-mode:not(.cinema-minimal-active) #yt-frame-wrap .yt-bezel {
   width: min(100%, 172vh) !important;
   height: 100% !important;
-  border-radius: 26px !important;
+  border-radius: 22px !important;
   overflow: hidden;
-  border: 1.5px solid color-mix(in srgb, var(--art-c1, #56d6e5) 55%, rgba(255, 255, 255, 0.28)) !important;
-  box-shadow:
-    0 28px 80px -20px color-mix(in srgb, var(--art-c1, #56d6e5) 45%, rgba(0, 0, 0, 0.85)),
-    0 0 60px -16px color-mix(in srgb, var(--art-c2, #ff2bd6) 42%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) var(--video-border-mix, 28%), rgba(255, 255, 255, 0.14)) !important;
+  box-shadow: 0 20px 56px -18px rgba(0, 0, 0, 0.85) !important;
 }
 
 /* In Minimal mode, go true full edge-to-edge 100vw x 100dvh */
@@ -14590,28 +14587,63 @@ body.cinema-mode.is-live-frame-sync .cinema-ambient-bg {
 }
 body.cinema-mode .cinema-topbar {
   flex-wrap: nowrap !important;
-  gap: 8px !important;
-  padding: 10px 14px !important;
+  gap: 10px !important;
+  padding: 8px 10px !important;
   align-items: center !important;
 }
 body.cinema-mode .cinema-left-group {
-  flex: 0 1 auto !important;
+  flex: 0 1 286px !important;
   min-width: 0 !important;
+  overflow: hidden !important;
   gap: 8px !important;
 }
 body.cinema-mode .cinema-now-pill {
-  max-width: 240px !important;
+  flex: 1 1 auto !important;
+  max-width: 196px !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
   padding: 5px 10px !important;
+}
+body.cinema-mode .cinema-now-meta {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  flex: 1 1 auto !important;
 }
 body.cinema-mode .cinema-now-meta strong,
 body.cinema-mode .cinema-now-meta span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: block !important;
+}
+/* Pause all hidden main-app animations AND stop transition storms on hidden panels/rings in Cinema Mode */
+body.cinema-mode .rgb-beam,
+body.cinema-mode .bg-art-tile,
+body.cinema-mode .bg-glass-bubble,
+body.cinema-mode .crystal-shard,
+body.cinema-mode .crystal-caustic,
+body.cinema-mode .holo-ring,
+body.cinema-mode .holo-horizon-grid,
+body.cinema-mode .topbar-np-lyric-track,
+body.cinema-mode #sync-next-btn.active .material-symbols-rounded {
+  animation-play-state: paused !important;
+}
+body.cinema-mode .topbar,
+body.cinema-mode .nav-rail,
+body.cinema-mode #hero-deck,
+body.cinema-mode .side-column,
+body.cinema-mode .mini-player,
+body.cinema-mode .bg-art-tile,
+body.cinema-mode .rgb-beam,
+body.cinema-mode .cinema-3d-ring {
+  transition: none !important;
+}
+body.cinema-mode .cinema-3d-ring {
+  box-shadow: none !important;
 }
 body.cinema-mode .cinema-top-actions {
-  flex: 1 1 auto !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
   flex-wrap: nowrap !important;
   justify-content: flex-end !important;
   gap: 5px !important;
@@ -14622,14 +14654,14 @@ body.cinema-mode .cinema-top-actions::-webkit-scrollbar {
   display: none !important;
 }
 body.cinema-mode .cinema-topbar .atv-btn {
-  padding: 6px 10px !important;
+  padding: 6px 9px !important;
   font-size: 12px !important;
-  gap: 5px !important;
+  gap: 4px !important;
   white-space: nowrap !important;
   flex-shrink: 0 !important;
 }
 body.cinema-mode .cinema-topbar .atv-btn .material-symbols-rounded {
-  font-size: 16px !important;
+  font-size: 15px !important;
 }
 body.cinema-mode .cinema-dock,
 body.cinema-mode .cinema-now-pill,
@@ -14638,7 +14670,7 @@ body.cinema-mode .atv-btn:not(.cinema-back-btn):not(.play-orb) {
   border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) var(--video-border-mix, 36%), rgba(255, 255, 255, 0.18)) !important;
   background: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) var(--video-panel-tint, 10%), color-mix(in srgb, var(--video-bg, #05070c) 84%, rgba(6, 9, 14, 0.82))) !important;
   color: #f8fafc !important;
-  transition: background 1s ease, border-color 1s ease !important;
+  transition: background-color 0.8s ease, border-color 0.8s ease !important;
 }
 body.cinema-mode .atv-btn.active:not(.cinema-back-btn):not(.play-orb),
 body.cinema-mode .cinema-sync-btn.active {
