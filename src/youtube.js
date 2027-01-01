@@ -95,7 +95,7 @@ function saveYtCache(cache) {
 
 function makeCacheKey(query, audioBias, pageToken = '') {
   const norm = String(query || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  return `${norm}|${audioBias ? 1 : 0}|${pageToken || ''}`;
+  return `${norm}|${audioBias ? 1 : 0}|${pageToken || ''}|v3`;
 }
 
 export function getCachedYouTubeSearch(query, audioBias = true, pageToken = '') {
@@ -153,8 +153,9 @@ export function getCachedYouTubeSuggestions(prefix, limit = 6) {
 }
 
 const MAJOR_LABELS_RE = /\b(t-series|sony\s*music|universal\s*music|zee\s*music|yrf|yash\s*raj|warner\s*music|atlantic\s*records?|hybe\s*labels?|saregama|tips\s*official|speed\s*records?|desi\s*melodies|panorama\s*music|def\s*jam|interscope|republic\s*records?|columbia\s*records?|rca\s*records?|capitol\s*records?|emi\s*records?|polydor|geffen|jyp\s*entertainment|smtown|yg\s*entertainment|spinnin['’]?\s*records?|monstercat|ultra\s*music)\b/i;
+const LONG_MIX_RE = /\b(\d+\s*(?:h|hr|hrs|hour|hours)\b|(?:30|45|60|90|120)\s*(?:m|min|mins|minute|minutes)\b|jukebox|full\s*album|non[- ]?stop|mega\s*mix|continuous\s*mix|dj\s*set|compilation|audio\s*jukebox|back\s*to\s*back|top\s+\d+\s+songs|playlist\b|lofi\s+beats?\s+to|study\s+beats|sleep\s+music|full\s+concert|podcast|mashup\s+mix|party\s+mix|bollywood\s+mix|all\s+songs\b|hits\s+jukebox|love\s+songs\s+jukebox)\b/i;
 
-function cleanMusicMeta(rawTitle, rawChannel, queryArtist = '') {
+function cleanMusicMeta(rawTitle, rawChannel, queryArtist = '', durationSec = 0) {
   const originalTitle = decodeHtmlText(rawTitle, 140) || 'YouTube Track';
   const originalArtist = decodeHtmlText(rawChannel, 80) || 'YouTube Music';
   const isTopic = /\s*-\s*topic$/i.test(originalArtist);
@@ -169,7 +170,9 @@ function cleanMusicMeta(rawTitle, rawChannel, queryArtist = '') {
       && (normChannel.includes(normQueryArtist) || normQueryArtist.includes(normChannel.split(' ')[0] || '___'))
   );
 
-  const isShort = /#shorts\b|\byoutube\s+shorts\b/i.test(originalTitle);
+  const dur = Math.max(0, Math.round(Number(durationSec) || 0));
+  const isShort = /#shorts\b|\byoutube\s+shorts\b/i.test(originalTitle) || (dur > 0 && dur < 55);
+  const isLongMix = dur > 660 || LONG_MIX_RE.test(originalTitle);
   const isNonMusicVideo = /reaction|reacts\b|trailer\b|teaser\b|making\s*of|behind\s*the\s*scenes|\bbts\b|interview|podcast|review\b|choreography|dance\s+tutorial|whatsapp\s+status|\bstatus\s+video\b|ringtone/i.test(originalTitle);
   const isLyricChannel = /\b(7clouds|unique\s*vibes|taj\s*tracks|shadows\s*music|vibe\s*music|latin\s*hype|pizza\s*music|cassy\s*music|dan\s*music|auramelody|lyric\s*world|lyrics\s*hub|soul\s*lyrics)\b/i.test(originalArtist);
   const isLyricTitle = /\b(lyric(s|al)?(\s+video)?)\b/i.test(originalTitle);
@@ -180,26 +183,28 @@ function cleanMusicMeta(rawTitle, rawChannel, queryArtist = '') {
 
   let audioScore = 0;
   // Strongly prioritize authentic original artist / label / Topic / VEVO releases
-  if (isTopic) audioScore += 10;
-  if (isVevo) audioScore += 8;
-  if (isOfficialAudio) audioScore += 7;
-  if (matchesQueryArtist) audioScore += 7;
-  if (isMajorLabel) audioScore += 6;
+  if (isTopic) audioScore += 12;
+  if (isVevo) audioScore += 9;
+  if (isOfficialAudio) audioScore += 8;
+  if (matchesQueryArtist) audioScore += 8;
+  if (isMajorLabel) audioScore += 7;
   if (isOfficialMusicVideo) audioScore += 4;
   if (isFullSong && !isLyricTitle) audioScore += 2;
+  if (dur >= 90 && dur <= 420) audioScore += 4;
 
-  // Demote lyric channels, fan edits, slowed/reverb, covers, karaoke & non-music
-  if (isLyricChannel) audioScore -= 10;
-  if (isLyricTitle && !isTopic && !isVevo && !isMajorLabel) audioScore -= 7;
+  // Demote long 1-hour playlists/mixes, lyric channels, fan edits, slowed/reverb, covers, karaoke & non-music
+  if (isLongMix) audioScore -= 18;
+  if (isLyricChannel) audioScore -= 12;
+  if (isLyricTitle && !isTopic && !isVevo && !isMajorLabel) audioScore -= 8;
   else if (isLyricTitle) audioScore -= 3;
-  if (isEditOrCover) audioScore -= 8;
-  if (isNonMusicVideo) audioScore -= 10;
-  if (isShort) audioScore -= 12;
+  if (isEditOrCover) audioScore -= 10;
+  if (isNonMusicVideo) audioScore -= 12;
+  if (isShort) audioScore -= 14;
 
   const isLyricOrEdit = (isLyricChannel || isLyricTitle || isEditOrCover) && !isTopic;
-  const isOriginalOfficial = !isLyricOrEdit && !isShort && !isNonMusicVideo
+  const isOriginalOfficial = !isLyricOrEdit && !isShort && !isNonMusicVideo && !isLongMix
     && (isTopic || isVevo || isMajorLabel || isOfficialAudio || matchesQueryArtist || isOfficialMusicVideo);
-  const isAudioTrack = isTopic || isOfficialAudio || (!isShort && !isNonMusicVideo && audioScore >= 4);
+  const isAudioTrack = isTopic || isOfficialAudio || (!isShort && !isNonMusicVideo && !isLongMix && audioScore >= 4);
 
   // Strip noisy resolution/promo suffix tags for cleaner music-app display.
   let title = originalTitle
@@ -213,6 +218,7 @@ function cleanMusicMeta(rawTitle, rawChannel, queryArtist = '') {
     title,
     artist,
     rawTitle: originalTitle,
+    duration: dur,
     isTopic,
     isVevo,
     isMajorLabel,
@@ -220,13 +226,14 @@ function cleanMusicMeta(rawTitle, rawChannel, queryArtist = '') {
     isLyricOrEdit,
     isAudioTrack,
     isShort,
+    isLongMix,
     isNonMusicVideo,
     audioScore,
   };
 }
 
 const ytInFlight = new Map();
-export function searchYouTubeCatalog(query, sessionApiKey = '', options = {}) { const key = [String(query || '').toLowerCase().replace(/\s+/g, ' ').trim(), sessionApiKey ? 'personal' : 'shared', options.pageToken || '', options.audioBias ? 'audio' : 'video', options.maxResults || 16].join('|'); if (ytInFlight.has(key)) return ytInFlight.get(key); const promise = searchYouTubeCatalogInner(query, sessionApiKey, options).finally(() => ytInFlight.delete(key)); ytInFlight.set(key, promise); return promise; }
+export function searchYouTubeCatalog(query, sessionApiKey = '', options = {}) { const key = [String(query || '').toLowerCase().replace(/\s+/g, ' ').trim(), sessionApiKey ? 'personal' : 'shared', options.pageToken || '', options.audioBias ? 'audio' : 'video', options.maxResults || 24, 'v2'].join('|'); if (ytInFlight.has(key)) return ytInFlight.get(key); const promise = searchYouTubeCatalogInner(query, sessionApiKey, options).finally(() => ytInFlight.delete(key)); ytInFlight.set(key, promise); return promise; }
 async function searchYouTubeCatalogInner(query, sessionApiKey = '', options = {}) {
   const cleanQuery = String(query || '').trim().slice(0, 120);
   if (!cleanQuery) {
@@ -234,12 +241,11 @@ async function searchYouTubeCatalogInner(query, sessionApiKey = '', options = {}
   }
   const hasPersonalKey = Boolean(sessionApiKey && sessionApiKey.trim());
   const audioBias = Boolean(options.audioBias);
+  const allowLong = Boolean(options.allowLong) || LONG_MIX_RE.test(cleanQuery);
   const pageToken = options.pageToken ? String(options.pageToken) : '';
   const queryArtist = options.queryArtist || '';
-  const maxResults = Math.max(5, Math.min(25, Number(options.maxResults) || 24));
-  const queryToSend = audioBias && !/\b(audio|lyrics?|official)\b/i.test(cleanQuery)
-    ? `${cleanQuery} official audio`
-    : cleanQuery;
+  const maxResults = Math.max(5, Math.min(25, Number(options.maxResults) || 25));
+  const queryToSend = cleanQuery;
 
   // 1. Check 7-day persistent cache first (zero YouTube API quota!)
   if (!options.bypassCache && !hasPersonalKey) {
@@ -255,114 +261,33 @@ async function searchYouTubeCatalogInner(query, sessionApiKey = '', options = {}
     }
   }
 
-  // 2. Circuit breaker: if daily quota already exhausted on built-in key, fail fast without spamming 403s
-  if (!hasPersonalKey && BUILT_IN_YT_KEY && isQuotaExceeded()) {
-    const err = new Error('Daily YouTube search quota reached (resets midnight PT). Cached tracks, Top Charts, and Full Audius Streams still play right here, or add your own free YouTube API key.');
-    err.code = 'quotaExceeded';
-    throw err;
-  }
-
+  // 2. Always route through keyless server Innertube (zero API key, zero daily quota errors)
   const rerank = (items) => {
     const mapped = items.map((item) => {
-      const meta = cleanMusicMeta(item.rawTitle || item.title, item.artist, queryArtist);
+      const meta = cleanMusicMeta(item.rawTitle || item.title, item.artist, queryArtist, item.duration || 0);
       return { ...item, ...meta };
     });
-    return mapped.sort((a, b) => b.audioScore - a.audioScore);
+    const filtered = allowLong
+      ? mapped.filter((r) => !r.isShort && !r.isNonMusicVideo)
+      : mapped.filter((r) => !r.isLive && !r.isLongMix && !r.isShort && !r.isNonMusicVideo && (!Number(r.duration) || Number(r.duration) <= 480));
+    const pool = filtered.length >= 2 ? filtered : mapped.filter((r) => !r.isLive && !r.isShort);
+    return pool.sort((a, b) => b.audioScore - a.audioScore);
   };
 
-  // If the user explicitly supplies a per-tab override key, proxy via /api/yt-search.
-  if (hasPersonalKey) {
-    const res = await fetch(`/api/yt-search?q=${encodeURIComponent(queryToSend)}&max=${Math.min(20, maxResults)}`, {
-      headers: { 'X-YouTube-Api-Key': sessionApiKey.trim() },
-    });
+  try {
+    const res = await fetch(`/api/yt-search?q=${encodeURIComponent(queryToSend)}&max=${Math.min(25, maxResults)}&mode=${audioBias ? 'audio' : 'video'}${allowLong ? '&allowLong=1' : ''}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`);
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(data.error || 'YouTube search failed.');
-      if (res.status === 429 || /quota/i.test(err.message)) err.code = 'quotaExceeded';
-      throw err;
-    }
-    const results = rerank(data.results || []);
-    return { configured: true, query: cleanQuery, results, fromCache: false };
-  }
-
-  // Server-first: Innertube + shared cache saves official API quota; direct key is backup.
-  if (!hasPersonalKey && !pageToken) { try {
-    const res = await fetch('/api/yt-search?q=' + encodeURIComponent(queryToSend) + '&max=' + Math.min(20, maxResults));
-    const data = await res.json().catch(() => ({}));
-    if (data.quotaExceeded) markQuotaExceeded();
-    if (res.ok && Array.isArray(data.results) && data.results.length) { const results = rerank(data.results); saveYtCache(cleanQuery, audioBias, pageToken, results, data.nextPageToken || ''); return { configured: true, query: cleanQuery, results, fromCache: Boolean(data.cached), nextPageToken: data.nextPageToken || '' }; }
-  } catch (e) { console.warn('Server YouTube search failed, falling back to direct key:', e.message); } }
-  // Primary path: direct browser request using referrer-restricted YouTube browser key.
-  if (BUILT_IN_YT_KEY) {
-    const apiUrl = new URL('https://www.googleapis.com/youtube/v3/search');
-    apiUrl.searchParams.set('part', 'snippet');
-    apiUrl.searchParams.set('type', 'video');
-    apiUrl.searchParams.set('videoCategoryId', '10');
-    apiUrl.searchParams.set('videoEmbeddable', 'true');
-    apiUrl.searchParams.set('safeSearch', 'none');
-    apiUrl.searchParams.set('maxResults', String(maxResults));
-    apiUrl.searchParams.set('q', queryToSend);
-    if (pageToken) apiUrl.searchParams.set('pageToken', pageToken);
-    apiUrl.searchParams.set('key', BUILT_IN_YT_KEY);
-
-    const res = await fetch(apiUrl.toString(), { headers: { Accept: 'application/json' } });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const reason = data?.error?.errors?.[0]?.reason || '';
-      const rawMsg = data?.error?.message || `YouTube search failed (${res.status}).`;
-      if (reason === 'quotaExceeded' || /quota/i.test(rawMsg)) {
-        markQuotaExceeded();
-        const err = new Error('Daily YouTube search quota reached (resets midnight PT). Cached tracks, Top Charts, and Full Audius Streams still play right here, or add your own free YouTube API key.');
-        err.code = 'quotaExceeded';
-        throw err;
+    if (res.ok && Array.isArray(data.results)) {
+      const results = rerank(data.results);
+      if (results.length && !pageToken) {
+        saveYtCache(cleanQuery, audioBias, pageToken, results, data.nextPageToken || '');
       }
-      if (res.status === 403 && /referrer|referer/i.test(rawMsg)) {
-        throw new Error('YouTube key restrictions are propagating — wait ~1 minute and retry.');
-      }
-      throw new Error(decodeHtmlText(rawMsg, 180) || 'YouTube search failed.');
+      return { configured: true, query: cleanQuery, results, fromCache: Boolean(data.cached), nextPageToken: data.nextPageToken || '' };
     }
-
-    const mapped = (Array.isArray(data?.items) ? data.items : [])
-      .map((item) => {
-        const videoId = item?.id?.videoId || '';
-        const sn = item?.snippet || {};
-        if (!YT_ID_REGEX.test(videoId)) return null;
-        const thumb = sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-        const safeThumb = thumb.startsWith('https://') ? thumb : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-        const meta = cleanMusicMeta(sn.title, sn.channelTitle, queryArtist);
-        return {
-          youtubeId: videoId,
-          thumbnail: safeThumb,
-          isLive: sn.liveBroadcastContent === 'live',
-          ...meta,
-        };
-      })
-      .filter(Boolean);
-
-    const results = mapped.sort((a, b) => b.audioScore - a.audioScore);
-    const nextPageToken = data.nextPageToken || '';
-    // Save to persistent 7-day cache
-    const cache = loadYtCache();
-    cache[makeCacheKey(cleanQuery, audioBias, pageToken)] = {
-      query: cleanQuery,
-      results,
-      nextPageToken,
-      ts: Date.now(),
-    };
-    saveYtCache(cache);
-    return { configured: true, query: cleanQuery, results, nextPageToken, fromCache: false };
+    throw new Error(data.error || 'YouTube search unavailable right now.');
+  } catch (e) {
+    throw new Error(e?.message || 'YouTube search unavailable right now.');
   }
-
-  // Fallback to server proxy when running with a server-side YOUTUBE_API_KEY secret.
-  const res = await fetch(`/api/yt-search?q=${encodeURIComponent(queryToSend)}&max=${Math.min(20, maxResults)}`);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.error || 'YouTube search failed.');
-    if (/quota/i.test(err.message)) err.code = 'quotaExceeded';
-    throw err;
-  }
-  const results = rerank(data.results || []);
-  return { configured: Boolean(data.configured), query: cleanQuery, results, fromCache: false };
 }
 
 export function createYouTubeController(containerId, { onStateChange, onError, onReady }) {

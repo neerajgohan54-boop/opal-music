@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <!-- Crisp inline SVG icons bundled via src/icons.js (zero external icon font failure) -->
@@ -36,6 +36,28 @@
       <div class="rgb-edge-glow"></div>
     </div>
 
+    <!-- Artistic Floating 3D Crystal Prism Shards & Caustic Light Layer -->
+    <div id="crystal-prism-layer" class="crystal-prism-layer" aria-hidden="true">
+      <div class="crystal-caustic"></div>
+      <div class="crystal-shard s1"></div>
+      <div class="crystal-shard s2"></div>
+      <div class="crystal-shard s3"></div>
+      <div class="crystal-shard s4"></div>
+    </div>
+
+    <!-- Futuristic 3D Holo-Deck Layer (active ONLY on Paid Opal Premium Full graphics) -->
+    <div id="premium-holo-stage" class="premium-holo-stage" aria-hidden="true">
+      <div class="holo-horizon-grid"></div>
+      <div class="holo-orb-rig">
+        <div class="holo-ring r1"></div>
+        <div class="holo-ring r2"></div>
+        <div class="holo-ring r3"></div>
+        <div class="holo-core-glow"></div>
+      </div>
+      <div class="holo-beam b1"></div>
+      <div class="holo-beam b2"></div>
+    </div>
+
     <!-- Animated Floating Album Artwork Wallpaper Layer -->
     <div id="artwork-backdrop" class="artwork-backdrop" aria-hidden="true"></div>
 
@@ -47,7 +69,7 @@
       <div class="glass-panel drop-card">
         <span class="material-symbols-rounded drop-icon">audio_file</span>
         <p class="drop-title">Drop audio files to play</p>
-        <p class="drop-sub">MP3, WAV, OGG, Opus, M4A/AAC, FLAC, WebM, or AIFF — stays on your device</p>
+        <p class="drop-sub">MP3, WAV, OGG, Opus, M4A/AAC, WebM, or AIFF — stays on your device</p>
       </div>
     </div>
 
@@ -61,92 +83,66 @@
           <span class="brand-text">Opal</span>
         </a>
 
-        <button
-          type="button"
-          id="topbar-now-playing"
-          class="topbar-np-bubble lyrics-only"
-          title="Live lyrics — tap to open Player or Fullscreen"
-          aria-label="Live rolling lyrics"
-        >
-          <span id="topbar-np-lyric-viewport" class="topbar-np-lyric-viewport" aria-live="polite">
-            <span id="topbar-np-lyric-track" class="topbar-np-lyric-track is-rolling">
-              <span class="topbar-np-lyric-group">
-                <span id="topbar-np-lyric-cur" class="topbar-np-lyric-cur">Cold Wind Blows · Eminem</span>
-                <span class="topbar-np-lyric-sep" aria-hidden="true">·</span>
-                <span id="topbar-np-lyric-next" class="topbar-np-lyric-next">Loading synced lyrics…</span>
-              </span>
-              <span id="topbar-np-lyric-clone" class="topbar-np-lyric-group clone" aria-hidden="true"></span>
-            </span>
-          </span>
-        </button>
+        <form id="yt-url-form" class="yt-search-form topbar-search-form" autocomplete="off">
+          <span class="material-symbols-rounded yt-search-icon" aria-hidden="true">search</span>
+          <input
+            id="yt-url-input"
+            type="text"
+            placeholder="Search songs, artists, albums — or paste YouTube / Spotify link…"
+            aria-label="Search music or paste YouTube or Spotify URL"
+            aria-autocomplete="list"
+            aria-controls="search-suggestions"
+          />
+          <button type="submit" id="yt-load-btn" class="pill-btn primary-filled">
+            <span class="material-symbols-rounded">search</span>
+            <span class="btn-label-desktop">Search</span>
+          </button>
+          <button
+            type="button"
+            id="yt-queue-btn"
+            class="icon-btn glass-chip"
+            title="Add link to queue"
+            aria-label="Add link to queue"
+          >
+            <span class="material-symbols-rounded">playlist_add</span>
+          </button>
+          <div id="search-suggestions" class="search-suggestions glass-panel hidden" role="listbox" aria-label="Search suggestions"></div>
+        </form>
 
         <div class="topbar-actions">
-          <div class="gfx-switcher" id="gfx-switcher" role="group" aria-label="Graphics quality">
-            <button type="button" class="gfx-pill" data-gfx="low" title="Low graphics — fastest &amp; lightest on any device">Low</button>
-            <button type="button" class="gfx-pill" data-gfx="med" title="Balanced glass visuals">Med</button>
-            <button type="button" class="gfx-pill" data-gfx="full" title="Full 3D liquid glass, WebGL shader &amp; RGB beams">Full</button>
-          </div>
-
-          <div class="palette-dots" id="palette-dots" role="group" aria-label="Color theme swatches"></div>
-
-          <div class="surface-switcher" id="surface-switcher" role="group" aria-label="Surface style">
-            <button type="button" class="surface-pill active" data-surface="3d-glass" title="3D Liquid Glass &amp; iridescent bubbles">3D Glass</button>
-            <button type="button" class="surface-pill" data-surface="all-glass" title="Ultra-clear frosted crystal glass">Crystal</button>
-            <button type="button" class="surface-pill" data-surface="flat" title="Clean Material You Flat design (zero blur, fastest)">Flat</button>
-          </div>
-
           <button
             type="button"
-            id="disco-btn"
-            class="pill-btn glass-chip disco-pill"
-            title="Fullscreen Disco Album Art &amp; Reactive Lighting (D)"
-            aria-label="Open Disco fullscreen album art mode"
+            id="source-quick-btn"
+            class="pill-btn glass-chip source-quick-pill"
+            title="Switch music &amp; video source (Spotify / YouTube / Both)"
+            aria-label="Music source selector"
           >
-            <span class="material-symbols-rounded">sparkles</span>
-            <span class="btn-label-desktop">Disco</span>
-          </button>
-<a href="/premium.html" class="pill-btn glass-chip" title="Opal Premium ₹50/month: Full graphics and Full Disco" style="text-decoration:none"><span class="material-symbols-rounded">workspace_premium</span><span class="btn-label-desktop">Premium</span></a>
-
-          <button
-            type="button"
-            id="get-app-btn"
-            class="pill-btn glass-chip app-dl-pill"
-            title="Install Opal Music on Mac, Windows, Linux, iPhone &amp; Android"
-            aria-label="Get Opal desktop and mobile app"
-          >
-            <span class="material-symbols-rounded">download</span>
-            <span class="btn-label-desktop">App</span>
+            <span class="material-symbols-rounded" id="source-quick-icon">layers</span>
+            <span id="source-quick-label" class="btn-label-desktop">Both</span>
           </button>
 
           <button
             type="button"
-            id="rgb-toggle-btn"
-            class="pill-btn glass-chip rgb-pill active"
-            title="Toggle full-browser RGB Ambilight"
-            aria-label="Toggle RGB Ambilight"
+            id="cinema-mode-btn"
+            class="pill-btn glass-chip cinema-pill"
+            title="Full-screen Video Cinema mode (C)"
+            aria-label="Open Video Cinema mode"
           >
-            <span class="rgb-dot" aria-hidden="true"></span>
-            <span class="btn-label-desktop">RGB</span>
+            <span class="material-symbols-rounded">tv</span>
+            <span class="btn-label-desktop">Video TV</span>
           </button>
 
           <button
             type="button"
-            id="theme-toggle-btn"
-            class="icon-btn glass-chip"
-            title="Toggle daylight / midnight glass"
-            aria-label="Toggle daylight or midnight glass theme"
+            id="controls-menu-btn"
+            class="pill-btn glass-chip controls-menu-btn"
+            aria-expanded="false"
+            aria-controls="controls-popover"
+            title="Source, Theme, Graphics &amp; Surface"
+            aria-label="Open controls menu"
           >
-            <span class="material-symbols-rounded" id="theme-toggle-icon">dark_mode</span>
-          </button>
-
-          <button
-            type="button"
-            id="party-pill-btn"
-            class="pill-btn glass-chip party-pill"
-            aria-label="Open listening party"
-          >
-            <span class="party-dot" id="party-status-dot"></span>
-            <span id="party-pill-label">Party</span>
+            <span class="material-symbols-rounded">tune</span>
+            <span class="btn-label-desktop">Controls</span>
           </button>
 
           <button
@@ -158,6 +154,80 @@
             <span class="material-symbols-rounded" id="auth-btn-icon">account_circle</span>
             <span id="auth-btn-label" class="btn-label-desktop">Sign in</span>
           </button>
+        </div>
+
+        <!-- Clean Minimal Glass Controls Popover -->
+        <div id="controls-popover" class="controls-popover glass-panel hidden" role="dialog" aria-label="Opal Controls">
+          <div class="ctrl-pop-head">
+            <strong>Controls</strong>
+            <button type="button" id="controls-popover-close" class="icon-btn subtle" style="width:28px;height:28px" aria-label="Close controls">
+              <span class="material-symbols-rounded" style="font-size:16px">close</span>
+            </button>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-group-label">
+              <span>Music Source</span>
+              <span class="ctrl-hint">Videos use YouTube</span>
+            </div>
+            <div class="source-switcher" id="source-switcher" role="group" aria-label="Music source">
+              <button type="button" class="source-pill" data-source="spotify">Spotify</button>
+              <button type="button" class="source-pill active" data-source="both">Both</button>
+              <button type="button" class="source-pill" data-source="youtube">YouTube</button>
+            </div>
+            <button type="button" id="open-spotify-modal-btn" class="pill-btn glass-chip full-width spotify-connect-btn">
+              <span class="material-symbols-rounded">spotify</span>
+              <span id="spotify-connect-label">Spotify Playlists &amp; Setup</span>
+            </button>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-group-label">
+              <span>Theme</span>
+              <span class="ctrl-hint" id="browser-theme-active-label">Follow Video / Art</span>
+            </div>
+            <div class="source-switcher" id="browser-theme-grid" role="group" aria-label="Browser theme">
+              <button type="button" class="btheme-chip source-pill active" data-btheme="auto">Auto</button>
+              <button type="button" class="btheme-chip source-pill" data-btheme="obsidian">Dark</button>
+              <button type="button" class="btheme-chip source-pill" data-btheme="daylight">Light</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-group-label">
+              <span>Graphics &amp; Surface</span>
+              <span class="ctrl-hint">All unlocked free</span>
+            </div>
+            <div class="gfx-switcher" id="gfx-switcher" role="group" aria-label="Graphics quality">
+              <button type="button" class="gfx-pill" data-gfx="low">Low</button>
+              <button type="button" class="gfx-pill" data-gfx="med">Med</button>
+              <button type="button" class="gfx-pill" data-gfx="full">Full 3D</button>
+            </div>
+            <div class="surface-switcher" id="surface-switcher" role="group" aria-label="Surface style">
+              <button type="button" class="surface-pill active" data-surface="3d-glass">3D Glass</button>
+              <button type="button" class="surface-pill" data-surface="all-glass">Crystal</button>
+              <button type="button" class="surface-pill" data-surface="flat">Flat</button>
+            </div>
+          </div>
+
+          <div class="ctrl-quick-grid">
+            <button type="button" id="rgb-toggle-btn" class="pill-btn glass-chip rgb-pill active" title="Toggle beat-pulsing RGB lights" aria-label="Toggle RGB Pulse">
+              <span class="rgb-dot" aria-hidden="true"></span>
+              <span>RGB Pulse</span>
+            </button>
+            <button type="button" id="disco-btn" class="pill-btn glass-chip disco-pill" title="Fullscreen Disco Mode (D)" aria-label="Open Disco mode">
+              <span class="material-symbols-rounded">sparkles</span>
+              <span>Disco</span>
+            </button>
+            <button type="button" id="party-pill-btn" class="pill-btn glass-chip party-pill" aria-label="Open listening party">
+              <span class="party-dot" id="party-status-dot"></span>
+              <span id="party-pill-label">Party</span>
+            </button>
+            <button type="button" id="get-app-btn" class="pill-btn glass-chip app-dl-pill" title="Install Opal Music app" aria-label="Install app">
+              <span class="material-symbols-rounded">download</span>
+              <span>Install App</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -173,21 +243,7 @@
         </button>
       </div>
 
-      <!-- YouTube Daily Quota Banner (shown only when quotaExceeded circuit breaker activates) -->
-      <div id="yt-quota-banner" class="glass-panel quota-banner hidden" role="alert">
-        <span class="material-symbols-rounded quota-icon">warning</span>
-        <div class="quota-text">
-          <strong>Daily YouTube search quota reached (resets midnight PT).</strong>
-          <span>Cached tracks, Top Charts, Albums &amp; Full Audius Streams still play right here with zero quota — or connect your own free YouTube API key.</span>
-        </div>
-        <button type="button" id="quota-add-key-btn" class="pill-btn primary-tonal">
-          <span class="material-symbols-rounded">key</span>
-          <span>Add Key</span>
-        </button>
-        <button type="button" id="quota-banner-close" class="icon-btn subtle" aria-label="Dismiss quota notice">
-          <span class="material-symbols-rounded">close</span>
-        </button>
-      </div>
+      <!-- Keyless YouTube Innertube search & recommendations active (zero API key required) -->
 
       <!-- Segmented Navigation Bar -->
       <nav class="nav-rail glass-panel" aria-label="Sections">
@@ -202,10 +258,6 @@
         <button type="button" class="nav-tab" data-view="trending" id="tab-trending">
           <span class="material-symbols-rounded">trending_up</span>
           <span>Top 100</span>
-        </button>
-        <button type="button" class="nav-tab" data-view="flac" id="tab-flac">
-          <span class="material-symbols-rounded">sparkles</span>
-          <span>FLAC</span>
         </button>
         <button type="button" class="nav-tab" data-view="youtube" id="tab-youtube">
           <span class="material-symbols-rounded">play_circle</span>
@@ -250,7 +302,72 @@
             </div>
           </div>
 
+          <!-- Resume Last Song Glass Banner (appears when returning with saved progress) -->
+          <div id="resume-banner" class="resume-banner glass-panel hidden" role="region" aria-label="Resume last played song">
+            <img id="resume-cover" class="resume-cover" src="/assets/ocean-glass.jpg" alt="" />
+            <div class="resume-meta">
+              <p class="resume-eyebrow">PICK UP WHERE YOU LEFT OFF</p>
+              <p class="resume-title" id="resume-title">Last song</p>
+              <div class="resume-progress-rail" aria-hidden="true">
+                <div id="resume-progress-fill" class="resume-progress-fill"></div>
+              </div>
+            </div>
+            <div class="resume-actions">
+              <button type="button" id="resume-play-btn" class="pill-btn primary-filled">
+                <span class="material-symbols-rounded">play_arrow</span>
+                <span id="resume-time-label">Resume</span>
+              </button>
+              <button type="button" id="resume-restart-btn" class="icon-btn glass-chip" title="Start from beginning" aria-label="Start from beginning">
+                <span class="material-symbols-rounded">skip_previous</span>
+              </button>
+              <button type="button" id="resume-dismiss-btn" class="icon-btn subtle" title="Dismiss" aria-label="Dismiss resume banner">
+                <span class="material-symbols-rounded">close</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Hero 3D Liquid Glass Player Deck -->
+          <!-- Inline Spotify Embed Player Deck (free, zero API key; opens on Spotify mode or any Spotify link) -->
+          <section id="spotify-embed-deck" class="spotify-embed-deck glass-panel hidden" aria-label="Spotify Player">
+            <div class="spotify-deck-head">
+              <div class="spotify-deck-title-wrap">
+                <span class="material-symbols-rounded" style="color:#1db954;font-size:20px">spotify</span>
+                <div>
+                  <strong id="spotify-deck-title">Spotify Player</strong>
+                  <span id="spotify-deck-sub">Official Spotify Embed · Free playback inside Spotify</span>
+                </div>
+              </div>
+              <div class="spotify-deck-actions">
+                <button type="button" id="spotify-play-on-yt-btn" class="pill-btn glass-chip" title="Switch to YouTube Video Cinema for this song">
+                  <span class="material-symbols-rounded" style="font-size:15px">tv</span>
+                  <span>Switch to Video</span>
+                </button>
+                <a id="spotify-external-link" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" class="icon-btn subtle" title="Open in Spotify app">
+                  <span class="material-symbols-rounded" style="font-size:16px">open_in_new</span>
+                </a>
+                <button type="button" id="spotify-deck-close" class="icon-btn subtle" title="Hide Spotify player" aria-label="Close Spotify player">
+                  <span class="material-symbols-rounded" style="font-size:16px">close</span>
+                </button>
+              </div>
+            </div>
+            <div class="spotify-iframe-wrap">
+              <iframe id="spotify-embed-iframe" title="Spotify Embed Player" style="border-radius:14px;border:0;width:100%;height:352px" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </div>
+            <div class="spotify-deck-quickrow">
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZEVXbLZ52XmnySJg">Top 50 India</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZEVXbMDoHDwVN2tF">Top 50 Global</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX0XUfTFmNBRM">Hot Hits Hindi</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX5cZuAHLNjGz">Punjabi 101</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd">RapCaviar</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX4JAvHpjipBk">New Music Friday</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M">Today's Top Hits</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX4WYpdgoIcn6">Chill Hits</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn">Lofi Beats</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX76Wlfdnj7AP">Beast Mode</button>
+              <button type="button" id="spotify-deck-setup-btn" class="text-btn" style="font-size:11.5px;margin-left:auto">Paste link / Connect</button>
+            </div>
+          </section>
+
           <section class="hero-deck glass-panel" id="hero-deck" aria-label="Now playing">
             <img id="hero-aura-a" class="hero-art-aura a" src="https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg" alt="" aria-hidden="true" />
             <img id="hero-aura-b" class="hero-art-aura b" src="/assets/rose-quartz.jpg" alt="" aria-hidden="true" />
@@ -288,6 +405,10 @@
                     </div>
                     <button type="button" id="hero-quality-badge" class="quality-badge q-high" title="Audio stream format &amp; bitrate details">
                       <span id="hero-quality-text">AAC · 256k</span>
+                    </button>
+                    <button type="button" id="bubble-artist-chip" class="bubble-artist-chip" title="Tap to explore this artist’s albums &amp; songs">
+                      <span class="material-symbols-rounded" style="font-size:13px">sparkles</span>
+                      <span id="bubble-artist-text">Bubbles: Eminem</span>
                     </button>
                     <div class="yt-mode-toggle hidden" id="yt-mode-toggle" role="group" aria-label="Player mode">
                       <button type="button" class="yt-mode-btn active" data-yt-mode="audio" id="yt-mode-audio">
@@ -423,6 +544,10 @@
                       <button type="button" class="layout-chip" data-btn-layout="compact" title="Compact single-row pill">Compact</button>
                       <button type="button" class="layout-chip" data-btn-layout="split" title="Split console layout">Split</button>
                     </div>
+                    <button type="button" id="sync-next-btn" class="pill-btn glass-chip active" title="Smoothly fade &amp; sync straight into the next song (also syncs Party room)">
+                      <span class="material-symbols-rounded">sync</span>
+                      <span>Sync Next</span>
+                    </button>
                     <button type="button" id="add-to-queue-btn" class="pill-btn glass-chip">
                       <span class="material-symbols-rounded">queue_music</span>
                       <span>Queue</span>
@@ -438,33 +563,8 @@
 
           </section>
 
-          <!-- Prominent Bubble Glass Search Dock right BELOW the Music Player -->
-          <div class="search-dock glass-panel" id="search-dock">
-            <form id="yt-url-form" class="yt-search-form" autocomplete="off">
-              <span class="material-symbols-rounded yt-search-icon" aria-hidden="true">search</span>
-              <input
-                id="yt-url-input"
-                type="text"
-                placeholder="Search any song, artist, or album — or paste a YouTube link…"
-                aria-label="Search music or paste YouTube URL"
-                aria-autocomplete="list"
-                aria-controls="search-suggestions"
-              />
-              <button type="submit" id="yt-load-btn" class="pill-btn primary-filled">
-                <span class="material-symbols-rounded">search</span>
-                <span class="btn-label-desktop">Search</span>
-              </button>
-              <button
-                type="button"
-                id="yt-queue-btn"
-                class="icon-btn glass-chip"
-                title="Add YouTube link to queue"
-                aria-label="Add YouTube link to queue"
-              >
-                <span class="material-symbols-rounded">playlist_add</span>
-              </button>
-              <div id="search-suggestions" class="search-suggestions glass-panel hidden" role="listbox" aria-label="Search suggestions"></div>
-            </form>
+          <!-- Quick Artist & Mood Search Chips -->
+          <div class="search-dock glass-panel chips-only-dock" id="search-dock">
             <div class="quick-search-strip" id="quick-search-strip" aria-label="Quick artist and mood search"></div>
           </div>
 
@@ -480,7 +580,6 @@
                   <button type="button" class="filter-pill active" data-filter="all">All</button>
                   <button type="button" class="filter-pill" data-filter="songs">Songs</button>
                   <button type="button" class="filter-pill" data-filter="downloadable">Your Exports</button>
-                  <button type="button" class="filter-pill" data-filter="flac">FLAC</button>
                   <button type="button" class="filter-pill" data-filter="youtube">YouTube</button>
                   <button type="button" class="filter-pill" data-filter="local">My Files</button>
                 </div>
@@ -507,6 +606,21 @@
                 <button type="button" id="view-all-albums-btn" class="text-btn">See all</button>
               </div>
               <div id="albums-row" class="albums-row"></div>
+            </div>
+
+            <!-- 3D Crystal Official Music Video Cards Showcase -->
+            <div id="video-cards-showcase" class="video-cards-showcase hidden">
+              <div class="albums-showcase-head">
+                <div class="video-shelf-title-wrap">
+                  <h3 class="albums-showcase-title" id="video-cards-title">Music Video Cards</h3>
+                  <span class="video-live-aura-pill">LIVE AURA</span>
+                </div>
+                <button type="button" id="open-cinema-shelf-btn" class="pill-btn primary-tonal" style="padding:5px 12px;font-size:11.5px">
+                  <span class="material-symbols-rounded" style="font-size:15px">tv</span>
+                  <span>Full TV</span>
+                </button>
+              </div>
+              <div id="video-cards-row" class="video-cards-row"></div>
             </div>
 
             <!-- Apple Music & Spotify-Style Editorial Playlists -->
@@ -542,7 +656,7 @@
                 <span class="material-symbols-rounded upload-strip-icon">cloud_upload</span>
                 <div>
                   <p class="upload-strip-title">Play &amp; visualize your own music</p>
-                  <p class="upload-strip-sub">Drop MP3, WAV, OGG, Opus, M4A/AAC, FLAC, WebM, or AIFF files anywhere — saved persistently on this device so they stay right here when you return.</p>
+                  <p class="upload-strip-sub">Drop MP3, WAV, OGG, Opus, M4A/AAC, WebM, or AIFF files anywhere — saved persistently on this device so they stay right here when you return.</p>
                 </div>
               </div>
               <label class="pill-btn primary-tonal file-label" for="local-file-input">
@@ -558,13 +672,17 @@
             <div class="section-head">
               <div>
                 <h2 class="section-title">Your Library &amp; Playlists</h2>
-                <p class="section-sub">Create custom playlists with any song (YouTube, FLAC, Streams &amp; Local). Sign in to sync favorites across devices.</p>
+                <p class="section-sub">Create custom playlists with any song (YouTube, Streams &amp; Local). Sign in to sync favorites across devices.</p>
               </div>
               <form id="create-playlist-form" class="inline-form">
                 <input id="new-playlist-name" type="text" placeholder="New playlist name…" maxlength="60" aria-label="New playlist name" />
-                <button type="submit" class="pill-btn primary-filled">
+                <button type="submit" class="pill-btn primary-filled" data-create-kind="music">
                   <span class="material-symbols-rounded">add</span>
-                  <span>Create</span>
+                  <span>Music</span>
+                </button>
+                <button type="button" id="create-video-pl-btn" class="pill-btn primary-tonal" title="Create a new Video Playlist">
+                  <span class="material-symbols-rounded">smart_display</span>
+                  <span>+ Video</span>
                 </button>
               </form>
             </div>
@@ -578,10 +696,37 @@
             </div>
             <div class="yt-frame-meta">
               <span class="yt-live-label" id="yt-frame-mode">Official Audio Stream</span>
-              <button type="button" id="yt-toggle-prism-btn" class="pill-btn primary-tonal">
-                <span class="material-symbols-rounded">open_in_full</span>
-                <span id="yt-toggle-prism-label">Watch Video on Stage</span>
-              </button>
+              <div class="yt-inline-controls" role="group" aria-label="Video playback controls">
+                <button type="button" id="yt-inline-shuffle-btn" class="icon-btn glass-chip" title="Shuffle queue" aria-label="Shuffle queue">
+                  <span class="material-symbols-rounded">shuffle</span>
+                </button>
+                <button type="button" id="yt-inline-prev-btn" class="icon-btn glass-chip" title="Previous video" aria-label="Previous video">
+                  <span class="material-symbols-rounded">skip_previous</span>
+                </button>
+                <button type="button" id="yt-inline-play-btn" class="icon-btn primary-filled" title="Play or pause" aria-label="Play or pause video">
+                  <span class="material-symbols-rounded" id="yt-inline-play-icon">play_arrow</span>
+                </button>
+                <button type="button" id="yt-inline-next-btn" class="icon-btn glass-chip" title="Next video" aria-label="Next video">
+                  <span class="material-symbols-rounded">skip_next</span>
+                </button>
+                <button type="button" id="yt-inline-loop-btn" class="icon-btn glass-chip" title="Toggle repeat" aria-label="Toggle repeat">
+                  <span class="material-symbols-rounded">repeat</span>
+                </button>
+              </div>
+              <div class="yt-meta-actions">
+                <button type="button" id="yt-inline-back-btn" class="pill-btn primary-tonal yt-back-buttons-btn" title="Back to main Player &amp; Buttons layout">
+                  <span class="material-symbols-rounded">arrow_back</span>
+                  <span>Buttons</span>
+                </button>
+                <button type="button" id="yt-inline-cinema-btn" class="pill-btn primary-filled" title="Open Fullscreen Apple TV Video Cinema">
+                  <span class="material-symbols-rounded">tv</span>
+                  <span>Full TV</span>
+                </button>
+                <button type="button" id="yt-toggle-prism-btn" class="pill-btn primary-tonal">
+                  <span class="material-symbols-rounded">open_in_full</span>
+                  <span id="yt-toggle-prism-label">Watch Video on Stage</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -610,7 +755,7 @@
               <div class="discover-hero-head">
                 <div>
                   <p class="field-label" style="margin:0">Picked For You</p>
-                  <p class="discover-sub" id="for-you-subtitle">Tuned to your current play, likes &amp; peers</p>
+                  <p class="discover-sub" id="for-you-subtitle">YouTube Mix · Tuned to your current play</p>
                 </div>
                 <div class="discover-head-btns">
                   <button type="button" id="for-you-refresh-btn" class="icon-btn glass-chip" title="Refresh smart picks" aria-label="Refresh recommendations">
@@ -628,15 +773,6 @@
             <div id="for-you-list" class="for-you-list" aria-live="polite">
               <p class="discover-empty">Loading personalized picks…</p>
             </div>
-
-            <button type="button" id="discover-flac-cta" class="flac-promo-card">
-              <span class="flac-badge-pill">FLAC</span>
-              <span class="flac-promo-meta">
-                <strong>Free Lossless Concerts &amp; Albums</strong>
-                <span>Stream real 16/24-bit .flac — or drop your own files anywhere.</span>
-              </span>
-              <span class="material-symbols-rounded">chevron_right</span>
-            </button>
           </div>
 
           <!-- Party Panel -->
@@ -792,6 +928,10 @@
                   <span class="material-symbols-rounded">auto_awesome</span>
                   <span>Auto</span>
                 </button>
+                <button type="button" id="queue-sync-next-btn" class="auto-radio-pill active" title="Smoothly fade &amp; sync into the next song">
+                  <span class="material-symbols-rounded">sync</span>
+                  <span>Sync Next</span>
+                </button>
                 <button type="button" id="queue-more-similar-btn" class="queue-mini-pill" title="Add 5 songs like the current track">
                   <span>+5 Like</span>
                 </button>
@@ -861,6 +1001,66 @@
       </div>
     </div>
 
+    <!-- Spotify Integration Modal (Zero-Key Embeds + Honest 2026 Free Setup + Optional PKCE) -->
+    <div id="spotify-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="spotify-modal-title">
+      <div class="modal-card glass-panel spotify-modal-card">
+        <div class="modal-header">
+          <h3 id="spotify-modal-title" class="modal-title" style="display:flex;align-items:center;gap:8px">
+            <span class="material-symbols-rounded" style="color:#1db954">spotify</span>
+            <span>Spotify &amp; Source Setup</span>
+          </h3>
+          <button type="button" class="icon-btn subtle" data-close-modal="spotify-modal" aria-label="Close Spotify setup">
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </div>
+        <div class="modal-body spotify-modal-body">
+          <div class="spotify-compare-card">
+            <p class="spotify-lead"><strong>Which is better?</strong> Use <strong>Both</strong> (default): <strong>Spotify</strong> for playlists, embeds &amp; library — <strong>YouTube</strong> for music videos, live scene-color aura, and free full songs without needing Spotify Premium.</p>
+            <div class="source-switcher" id="modal-source-switcher" role="group" aria-label="Choose music source">
+              <button type="button" class="source-pill active" data-source="both">Both (Best)</button>
+              <button type="button" class="source-pill" data-source="spotify">Spotify Music</button>
+              <button type="button" class="source-pill" data-source="youtube">YouTube Only</button>
+            </div>
+          </div>
+
+          <form id="spotify-link-form" class="spotify-link-form">
+            <label for="spotify-link-input" class="field-label">Import any Spotify or Apple Music song, album, or playlist straight into Opal’s player (Free · Zero API key)</label>
+            <div class="spotify-input-row">
+              <input id="spotify-link-input" type="url" placeholder="https://open.spotify.com/playlist/... or music.apple.com/..." />
+              <button type="submit" class="pill-btn spotify-btn">Play in Opal</button>
+            </div>
+            <div class="spotify-quick-chips">
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZEVXbLZ52XmnySJg">Top 50 India</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZEVXbMDoHDwVN2tF">Top 50 Global</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX0XUfTFmNBRM">Hot Hits Hindi</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX5cZuAHLNjGz">Punjabi 101</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd">RapCaviar</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX4JAvHpjipBk">New Music Friday</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M">Today's Top Hits</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX4WYpdgoIcn6">Chill Hits</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn">Lofi Beats</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DX76Wlfdnj7AP">Beast Mode</button>
+              <button type="button" class="genre-pill" data-sp-demo="https://open.spotify.com/playlist/37i9dQZF1DXaXB8fQg7xif">Dance Party</button>
+            </div>
+          </form>
+
+          <div class="spotify-guide-box">
+            <strong>How to play Spotify INSIDE Opal’s own player (not a separate box)</strong>
+            <ol>
+              <li><strong>Spotify Web Playback SDK (official, inside Opal’s buttons &amp; visuals):</strong> Requires <strong>Spotify Premium</strong> on your account + a personal Client ID (per Spotify’s <strong>Feb 2026</strong> Developer rules: Dev Mode owner needs Premium, max 5 allowlisted users, 10 search results). Create an app at <code>developer.spotify.com/dashboard</code>, add redirect URI <code id="spotify-redirect-uri"></code>, and connect below — Opal will register an <em>Opal Unified Player</em> audio device!</li>
+              <li><strong>Free Unified Mode (no Premium / no API key):</strong> Paste any Spotify song, album, or playlist link into Opal’s <strong>top search bar</strong> or tap <em>Play on YouTube</em> inside the embed — Opal plays the full song right inside Opal’s main deck with queue, lyrics, beat lights &amp; 3D visuals.</li>
+              <li><strong>Why the Free Embed looks separate:</strong> Spotify’s free iframe sandbox blocks outside play/pause/next buttons and audio visualizers.</li>
+            </ol>
+            <form id="spotify-pkce-form" class="spotify-pkce-row">
+              <input id="spotify-client-id-input" type="text" placeholder="Optional Spotify Client ID (32 characters)" maxlength="48" />
+              <button type="submit" class="pill-btn glass-chip" id="spotify-pkce-btn">Connect SDK</button>
+            </form>
+            <p id="spotify-pkce-status" class="spotify-status-line">Status: Free Mode active (paste Spotify links in top search bar to play in Opal’s player).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Desktop & Mobile App Download / Install Modal -->
     <div id="get-app-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="get-app-modal-title">
       <div class="modal-card glass-panel">
@@ -902,13 +1102,23 @@
           </div>
           <div class="linux-cmd-box">
             <div class="linux-cmd-head">
-              <strong>One-line Linux install command (all distros)</strong>
+              <strong>One-line Windows (PowerShell) command</strong>
+              <button type="button" id="copy-win-cmd-btn" class="linux-copy-btn">
+                <span class="material-symbols-rounded" style="font-size:14px">content_copy</span>
+                <span>Copy</span>
+              </button>
+            </div>
+            <code id="win-install-cmd" class="linux-cmd-code">irm https://opal-music-664763866138.asia-south1.run.app/install.ps1 | iex</code>
+          </div>
+          <div class="linux-cmd-box" style="margin-top:10px">
+            <div class="linux-cmd-head">
+              <strong>One-line macOS &amp; Linux install command</strong>
               <button type="button" id="copy-linux-cmd-btn" class="linux-copy-btn">
                 <span class="material-symbols-rounded" style="font-size:14px">content_copy</span>
                 <span>Copy</span>
               </button>
             </div>
-            <code id="linux-install-cmd" class="linux-cmd-code">curl -fsSL https://opal-music-664763866138.asia-south1.run.app/api/desktop-launcher?os=linux | bash</code>
+            <code id="linux-install-cmd" class="linux-cmd-code">curl -fsSL https://opal-music-664763866138.asia-south1.run.app/install.sh | sh</code>
           </div>
           <div class="modal-note" style="margin-top:12px">
             <strong>Need a signed native <code>.dmg</code> or <code>.exe</code> installer?</strong><br />
@@ -971,9 +1181,9 @@
         <span class="material-symbols-rounded">graphic_eq</span>
         <span>Listen</span>
       </button>
-      <button type="button" class="mobile-nav-btn" data-mob-nav="flac">
-        <span class="material-symbols-rounded">sparkles</span>
-        <span>FLAC</span>
+      <button type="button" class="mobile-nav-btn" data-mob-nav="albums">
+        <span class="material-symbols-rounded">album</span>
+        <span>Albums</span>
       </button>
       <button type="button" class="mobile-nav-btn" data-mob-nav="trending">
         <span class="material-symbols-rounded">trending_up</span>
@@ -1157,10 +1367,310 @@
       <p id="disco-lyric-line" class="disco-lyric-line" aria-live="polite"></p>
     </section>
 
+    <!-- Startup Mode Chooser: Music & Video vs Just Video (Apple TV Cinema) -->
+    <div id="mode-chooser-overlay" class="mode-chooser-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mode-chooser-title">
+      <div class="mode-chooser-shell">
+        <div class="mode-chooser-brand">
+          <span class="brand-orb" aria-hidden="true"><span class="brand-orb-inner"></span></span>
+          <span>Opal Experience</span>
+        </div>
+        <h2 id="mode-chooser-title" class="mode-chooser-title">How do you want to vibe today?</h2>
+        <p class="mode-chooser-sub">Pick your full-bleed 3D liquid-glass mode — switch anytime from the top bar.</p>
+        <div class="mode-chooser-grid">
+          <button type="button" id="choose-music-mode-btn" class="mode-choice-card music-card">
+            <span class="mode-choice-icon"><span class="material-symbols-rounded">headphones</span></span>
+            <strong>Music &amp; Video</strong>
+            <p>Full 3D liquid-glass deck, live synced lyrics, artist bubble backdrop, Top 100 charts, official songs &amp; listening parties.</p>
+            <span class="mode-choice-cta">Enter Music &amp; Video <span class="material-symbols-rounded" style="font-size:16px">chevron_right</span></span>
+          </button>
+          <button type="button" id="choose-video-mode-btn" class="mode-choice-card video-card">
+            <span class="mode-choice-icon"><span class="material-symbols-rounded">tv</span></span>
+            <strong>Just Video</strong>
+            <p>Full-screen Apple TV–style cinema with minimal glass buttons, video search, video playlists &amp; 3D Up Next popup cards.</p>
+            <span class="mode-choice-cta">Enter Video Cinema <span class="material-symbols-rounded" style="font-size:16px">chevron_right</span></span>
+          </button>
+        </div>
+        <div class="mode-chooser-foot">
+          <label class="mode-remember-row">
+            <input type="checkbox" id="mode-remember-cb" checked />
+            <span>Remember my choice</span>
+          </label>
+          <button type="button" id="mode-chooser-skip-btn" class="text-btn" style="color:#fff">Continue to last played</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fullscreen Just Video Empty / Picker Backdrop (shown only when current track is audio-only) -->
+    <div id="cinema-no-video" class="cinema-no-video hidden" aria-hidden="true">
+      <img id="cinema-nv-bg" class="cinema-no-video-bg" src="/assets/ocean-glass.jpg" alt="" />
+      <div class="cinema-nv-card">
+        <span class="upnext-holo-badge">OPAL VIDEO CINEMA</span>
+        <h2 id="cinema-nv-title">Watch Music Videos in Full Screen</h2>
+        <p id="cinema-nv-sub" style="margin:0;font-size:13.5px;color:rgba(241,245,249,.82)">Pick a video below, search any artist or song, or convert your current song to its official video.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+          <button type="button" id="cinema-find-official-btn" class="atv-btn upnext-play-btn">
+            <span class="material-symbols-rounded">smart_display</span>
+            <span>Play Official Video</span>
+          </button>
+          <button type="button" id="cinema-nv-search-btn" class="atv-btn">
+            <span class="material-symbols-rounded">search</span>
+            <span>Search Videos</span>
+          </button>
+        </div>
+        <div id="cinema-nv-picks" class="cinema-nv-picks"></div>
+      </div>
+    </div>
+
+    <!-- Adaptive ambient video aura (blurred thumbnail + 3D holo rings + live video frame color sync) -->
+    <div id="cinema-ambient-aura" class="cinema-ambient-aura hidden" aria-hidden="true">
+      <img id="cinema-ambient-bg" class="cinema-ambient-bg" src="/assets/ocean-glass.jpg" alt="" />
+      <div class="cinema-3d-stage" id="cinema-3d-stage">
+        <div class="cinema-3d-grid"></div>
+        <div class="cinema-3d-ring cr1"></div>
+        <div class="cinema-3d-ring cr2"></div>
+        <div class="cinema-3d-ring cr3"></div>
+      </div>
+      <div class="cinema-ambient-edge"></div>
+    </div>
+
+    <!-- Apple TV–Style Video Cinema Chrome (auto-dims on idle, zero iframe reload) -->
+    <div id="cinema-hud" class="cinema-hud hidden" aria-label="Video Cinema controls" aria-hidden="true">
+      <div class="cinema-topbar">
+        <div class="cinema-left-group">
+          <button type="button" id="cinema-exit-btn" class="atv-btn cinema-back-btn" title="Back to Music Player (C / Esc)" aria-label="Back to Music Player">
+            <span class="material-symbols-rounded">arrow_back</span>
+            <span class="cinema-back-label">Music</span>
+          </button>
+          <div class="cinema-now-pill">
+            <span class="brand-orb" style="width:28px;height:28px" aria-hidden="true"><span class="brand-orb-inner" style="width:10px;height:10px"></span></span>
+            <div class="cinema-now-meta">
+              <strong id="cinema-now-title">Cold Wind Blows</strong>
+              <span id="cinema-now-artist">Eminem · Video Cinema</span>
+            </div>
+            <span class="cinema-color-live" id="cinema-color-live" title="Live pulse &amp; scene color syncing across controls and browser">
+              <span class="cinema-color-dot" id="cinema-color-dot"></span>
+              <span>Live Pulse</span>
+            </span>
+          </div>
+        </div>
+        <div class="cinema-top-actions">
+          <button type="button" id="cinema-to-spotify-btn" class="atv-btn cinema-spotify-btn" title="Switch to Spotify music player">
+            <span class="material-symbols-rounded" style="color:#1db954">spotify</span>
+            <span class="cinema-btn-label">Spotify</span>
+          </button>
+          <button type="button" id="cinema-videos-tab-btn" class="atv-btn" title="Browse all music videos by genre">
+            <span class="material-symbols-rounded">smart_display</span>
+            <span class="cinema-btn-label">Videos</span>
+          </button>
+          <button type="button" id="cinema-layout-btn" class="atv-btn" title="Switch buttons layout (Classic / Compact / Split)">
+            <span class="material-symbols-rounded">view_quilt</span>
+            <span class="cinema-btn-label" id="cinema-layout-label">Classic</span>
+          </button>
+          <button type="button" id="cinema-search-tab-btn" class="atv-btn" title="Search videos">
+            <span class="material-symbols-rounded">search</span>
+            <span class="cinema-btn-label">Search</span>
+          </button>
+          <button type="button" id="cinema-upnext-tab-btn" class="atv-btn" title="Next songs & videos">
+            <span class="material-symbols-rounded">queue_music</span>
+            <span class="cinema-btn-label">Up Next</span>
+          </button>
+          <button type="button" id="cinema-pl-tab-btn" class="atv-btn" title="Video playlists">
+            <span class="material-symbols-rounded">library_music</span>
+            <span class="cinema-btn-label">Playlists</span>
+          </button>
+          <button type="button" id="cinema-preview-next-btn" class="atv-btn" title="Preview 3D Up Next card">
+            <span class="material-symbols-rounded">layers</span>
+            <span class="cinema-btn-label">Next Card</span>
+          </button>
+          <button type="button" id="cinema-minimal-btn" class="atv-btn" title="Hide controls for pure video (M)">
+            <span class="material-symbols-rounded">tv</span>
+            <span class="cinema-btn-label">Minimal</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="cinema-dock" id="cinema-dock" data-btn-layout="classic">
+        <div class="cinema-dock-transport">
+          <button type="button" id="cinema-shuffle-btn" class="atv-btn icon-only" title="Shuffle queue" aria-label="Shuffle queue">
+            <span class="material-symbols-rounded">shuffle</span>
+          </button>
+          <button type="button" id="cinema-prev-btn" class="atv-btn icon-only" title="Previous video" aria-label="Previous video">
+            <span class="material-symbols-rounded">skip_previous</span>
+          </button>
+          <button type="button" id="cinema-play-btn" class="atv-btn play-orb" title="Play or pause" aria-label="Play or pause video">
+            <span class="material-symbols-rounded" id="cinema-play-icon">play_arrow</span>
+          </button>
+          <button type="button" id="cinema-next-btn" class="atv-btn icon-only" title="Next video" aria-label="Next video">
+            <span class="material-symbols-rounded">skip_next</span>
+          </button>
+          <button type="button" id="cinema-loop-btn" class="atv-btn icon-only" title="Toggle repeat" aria-label="Toggle repeat">
+            <span class="material-symbols-rounded">repeat</span>
+          </button>
+        </div>
+        <div class="cinema-scrubber-wrap mono">
+          <span id="cinema-time-cur">0:00</span>
+          <div class="cinema-scrubber" id="cinema-scrubber" role="slider" tabindex="0" aria-label="Seek video">
+            <div class="cinema-scrubber-fill" id="cinema-scrubber-fill"></div>
+          </div>
+          <span id="cinema-time-tot">0:00</span>
+        </div>
+        <div class="cinema-dock-transport cinema-dock-tools">
+          <button type="button" id="cinema-save-pl-btn" class="atv-btn icon-only" title="Add to Video Playlist" aria-label="Add to Video Playlist">
+            <span class="material-symbols-rounded">playlist_add</span>
+          </button>
+          <button type="button" id="cinema-mute-btn" class="atv-btn icon-only" title="Mute / Unmute" aria-label="Mute or unmute">
+            <span class="material-symbols-rounded" id="cinema-mute-icon">volume_up</span>
+          </button>
+          <button type="button" id="cinema-browser-fs-btn" class="atv-btn icon-only" title="Browser Fullscreen" aria-label="Toggle fullscreen">
+            <span class="material-symbols-rounded">fullscreen</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cinema-restore-wrap" class="cinema-restore-wrap hidden">
+      <button type="button" id="cinema-minimal-exit-btn" class="cinema-restore-btn cinema-back-btn" title="Back to Music Player &amp; Buttons">
+        <span class="material-symbols-rounded" style="font-size:16px">arrow_back</span>
+        <span>Buttons</span>
+      </button>
+      <button type="button" id="cinema-restore-btn" class="cinema-restore-btn" title="Show Cinema controls">
+        <span class="material-symbols-rounded" style="font-size:16px">tv</span>
+        <span>Controls</span>
+      </button>
+    </div>
+
+    <!-- Slide-Over Glass Drawer inside Video Cinema (Search / Up Next / Video Playlists) -->
+    <aside id="cinema-drawer" class="cinema-drawer hidden" aria-label="Video Cinema panel">
+      <div class="cinema-drawer-head">
+        <div class="cinema-drawer-tabs" role="tablist">
+          <button type="button" class="cinema-dtab active" data-cdtab="search">Search</button>
+          <button type="button" class="cinema-dtab" data-cdtab="videos">All Videos</button>
+          <button type="button" class="cinema-dtab" data-cdtab="upnext">Up Next</button>
+          <button type="button" class="cinema-dtab" data-cdtab="playlists">Playlists</button>
+        </div>
+        <button type="button" id="cinema-drawer-close" class="atv-btn icon-only" style="width:34px;height:34px" aria-label="Close panel">
+          <span class="material-symbols-rounded" style="font-size:18px">close</span>
+        </button>
+      </div>
+      <div id="cinema-drawer-body" class="cinema-drawer-body"></div>
+    </aside>
+
+    <!-- Next-Level 3D Liquid-Glass "Up Next Video" Popup Card -->
+    <div id="upnext-3d-card" class="upnext-3d-card hidden" role="status" aria-live="polite">
+      <div class="upnext-3d-inner">
+        <div class="upnext-3d-top">
+          <div class="upnext-badge-group">
+            <span class="upnext-holo-badge">UP NEXT</span>
+            <span id="upnext-reason-chip" class="upnext-reason-chip">Same Artist</span>
+          </div>
+          <div class="upnext-countdown-ring" aria-label="Countdown">
+            <svg viewBox="0 0 36 36" width="34" height="34">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.5"></circle>
+              <circle id="upnext-ring-prog" cx="18" cy="18" r="15" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="94.25" stroke-dashoffset="0" stroke-linecap="round"></circle>
+            </svg>
+            <span id="upnext-sec-label">15</span>
+          </div>
+        </div>
+        <div class="upnext-3d-body">
+          <div class="upnext-thumb-wrap">
+            <img id="upnext-thumb" src="/assets/ocean-glass.jpg" alt="" />
+          </div>
+          <div class="upnext-3d-meta">
+            <p id="upnext-title" class="upnext-3d-title">Next video</p>
+            <p id="upnext-artist" class="upnext-3d-artist">Artist</p>
+          </div>
+        </div>
+        <div class="upnext-3d-bar"><div id="upnext-bar-fill" class="upnext-3d-bar-fill"></div></div>
+        <div class="upnext-3d-actions">
+          <button type="button" id="upnext-play-btn" class="atv-btn upnext-play-btn">
+            <span class="material-symbols-rounded" style="font-size:16px">play_arrow</span>
+            <span>Play Now</span>
+          </button>
+          <button type="button" id="upnext-save-btn" class="atv-btn icon-only" title="Add to Video Playlist" aria-label="Save next video">
+            <span class="material-symbols-rounded" style="font-size:17px">playlist_add</span>
+          </button>
+          <button type="button" id="upnext-dismiss-btn" class="atv-btn" title="Dismiss card">Dismiss</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 15-Minute Random Song Discovery Popup Card (Play or Dismiss) -->
+    <aside id="random-song-popup" class="random-song-popup hidden" role="dialog" aria-live="polite" aria-label="Random song suggestion">
+      <div class="rsp-head">
+        <span class="rsp-badge">
+          <span class="material-symbols-rounded" style="font-size:13px">casino</span>
+          <span>15m Random Pick</span>
+        </span>
+        <button type="button" id="rsp-close-btn" class="rsp-close" aria-label="Dismiss random song">
+          <span class="material-symbols-rounded" style="font-size:16px">close</span>
+        </button>
+      </div>
+      <div class="rsp-body">
+        <div class="rsp-thumb-wrap">
+          <img id="rsp-thumb" src="/assets/ocean-glass.jpg" alt="" />
+        </div>
+        <div class="rsp-meta">
+          <p id="rsp-title" class="rsp-title">Random Song</p>
+          <p id="rsp-artist" class="rsp-artist">Artist</p>
+        </div>
+      </div>
+      <div class="rsp-actions">
+        <button type="button" id="rsp-play-btn" class="pill-btn primary-filled rsp-play">
+          <span class="material-symbols-rounded" style="font-size:16px">play_arrow</span>
+          <span>Play</span>
+        </button>
+        <button type="button" id="rsp-queue-btn" class="pill-btn glass-chip" title="Add to queue">
+          <span class="material-symbols-rounded" style="font-size:15px">playlist_add</span>
+          <span>Queue</span>
+        </button>
+        <button type="button" id="rsp-dismiss-btn" class="pill-btn subtle">Dismiss</button>
+      </div>
+    </aside>
+
+    <!-- Spicetify-Style Cross-Platform Quick Install Section -->
+    <section id="install-section" class="opal-install-section" aria-label="Install Opal Music">
+      <div class="opal-install-inner">
+        <span class="opal-install-eyebrow">Quick Start</span>
+        <h2 class="opal-install-title">Opal Music, <em>installed in seconds.</em></h2>
+        <p class="opal-install-sub">One command for Windows, macOS, or Linux. Opens as its own standalone app window, saves your library locally, and works alongside Spotify &amp; YouTube.</p>
+        <div class="opal-install-tabs" role="tablist" aria-label="Choose operating system">
+          <button type="button" class="install-os-tab active" data-inst-os="win" role="tab" aria-selected="true">Windows</button>
+          <button type="button" class="install-os-tab" data-inst-os="mac" role="tab" aria-selected="false">macOS</button>
+          <button type="button" class="install-os-tab" data-inst-os="linux" role="tab" aria-selected="false">Linux</button>
+        </div>
+        <div class="opal-install-box glass-panel">
+          <div class="opal-install-box-head">
+            <span id="install-os-prompt" class="install-os-prompt">Run in PowerShell</span>
+            <button type="button" id="install-copy-cmd-btn" class="install-copy-btn">
+              <span class="material-symbols-rounded" id="install-copy-icon" style="font-size:14px">content_copy</span>
+              <span id="install-copy-label">Copy command</span>
+            </button>
+          </div>
+          <code id="install-cmd-code" class="opal-install-code">irm https://opal-music-664763866138.asia-south1.run.app/install.ps1 | iex</code>
+        </div>
+        <div class="opal-install-foot">
+          <span id="install-os-note">Installs for your account. No administrator access needed.</span>
+          <span class="opal-install-links">
+            <a href="/api/desktop-launcher?os=android-apk" download="Opal-Music.apk">Android .APK</a>
+            <button type="button" id="install-open-modal-btn" class="text-btn" style="font-size:12px;padding:0">All options</button>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean Editorial Site Footer -->
+    <footer class="opal-site-footer">
+      <a href="/terms.html">Terms &amp; Conditions</a>
+      <a href="/privacy.html">Privacy Policy</a>
+      <a href="/copyright.html">Copyright &amp; DMCA</a>
+      <a href="/contact.html">Contact Us</a>
+      <a href="/about.html">About</a>
+      <button type="button" id="footer-switch-mode-btn" class="text-btn" style="font-size:12px;padding:0">Switch Mode</button>
+    </footer>
+
     <!-- Toast Notifications -->
     <div id="toast-region" class="toast-region" aria-live="polite"></div>
 
     <script type="module" src="/app.bundle.js"></script>
-  <footer style="position:fixed;left:10px;bottom:8px;z-index:5;font-size:11px;opacity:.75"><a href="/premium.html">Premium</a> <a href="/privacy.html">Privacy</a> <a href="/terms.html">Terms</a> <a href="/about.html">About</a> <a href="/contact.html">Contact</a></footer>
-</body>
+  </body>
 </html>

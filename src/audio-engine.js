@@ -407,7 +407,7 @@ export function createAudioEngine({ onEnded, onStateChange, onError }) {
       onStateChange?.(false);
       if (failedTrack.source === 'local') {
         const msg = code === 4
-          ? `"${failedTrack.title}" uses an unsupported or DRM-protected format that browsers cannot decrypt. Try MP3, WAV, M4A/AAC, OGG, or FLAC.`
+          ? `"${failedTrack.title}" uses an unsupported or DRM-protected format that browsers cannot decrypt. Try MP3, WAV, M4A/AAC, OGG, or AIFF.`
           : `Could not decode "${failedTrack.title}". Try another audio file.`;
         onError?.(msg, failedTrack, code);
       } else {

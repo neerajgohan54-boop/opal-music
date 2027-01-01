@@ -25,3 +25,5 @@ firebase-blueprint.json
 opal-premium-codes.txt
 opal-admin-token.txt
 .python_history
+rust/target/
+dist/

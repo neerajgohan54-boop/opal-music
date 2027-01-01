@@ -1,0 +1,28 @@
+[package]
+name = "opal-music"
+version = "1.0.0"
+edition = "2021"
+description = "Opal Music — ultra-fast Rust backend & standalone desktop app launcher (axum + tokio + rustls)"
+
+[[bin]]
+name = "opal-music"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net", "time"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip", "charset", "http2"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tower-http = { version = "0.6", features = ["fs", "compression-gzip"] }
+regex = "1"
+url = "2"
+futures = "0.3"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+rand = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

@@ -155,7 +155,25 @@ void main() {
 `;
 
 export function createLiquidGlassBackground(canvas) {
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl', {
+    antialias: false,
+    alpha: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
+    powerPreference: 'low-power',
+  });
+  let isSoftwareGl = false;
+  if (gl) {
+    try {
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      const rendererName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+      if (/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render/i.test(rendererName)) {
+        isSoftwareGl = true;
+      }
+    } catch { /* ignore */ }
+  }
+  const use2dFallback = !gl || isSoftwareGl;
   let targetA = hexToRgbNorm('#00A3B5');
   let targetB = hexToRgbNorm('#4DD0E1');
   let targetC = hexToRgbNorm('#F6C987');
@@ -172,6 +190,7 @@ export function createLiquidGlassBackground(canvas) {
   let smoothEnergy = 0;
   let rafId = null;
   let isActive = true;
+  let isPlaying = false;
   let startTime = performance.now();
 
   function updateMouse(e) {
@@ -182,31 +201,41 @@ export function createLiquidGlassBackground(canvas) {
   window.addEventListener('pointermove', updateMouse, { passive: true });
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const scale = 0.72 * dpr;
-    canvas.width = Math.min(1024, Math.max(320, Math.floor(window.innerWidth * scale)));
-    canvas.height = Math.min(640, Math.max(200, Math.floor(window.innerHeight * scale)));
-    if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+    // Fluid glass background is naturally soft: 0.42x–0.45x looks identical and saves ~4x GPU fillrate on Linux/4K!
+    const scale = use2dFallback ? 0.28 : 0.44;
+    canvas.width = Math.min(use2dFallback ? 420 : 640, Math.max(240, Math.floor(window.innerWidth * scale)));
+    canvas.height = Math.min(use2dFallback ? 260 : 380, Math.max(160, Math.floor(window.innerHeight * scale)));
+    if (gl && !use2dFallback) gl.viewport(0, 0, canvas.width, canvas.height);
   }
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize, { passive: true });
   resize();
 
-  if (!gl) {
-    // Graceful Canvas 2D fallback
-    const ctx = canvas.getContext('2d');
+  if (use2dFallback) {
+    if (gl && isSoftwareGl) {
+      try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* ignore */ }
+    }
+    // Lightweight Canvas 2D fallback (also used on Linux software GPUs for zero-lag CPU usage)
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let last2dMs = 0;
     const draw2d = (now) => {
       if (!isActive) {
         rafId = null;
         return;
       }
+      const gap = document.hidden ? 600 : (isPlaying ? 90 : 280);
+      if (last2dMs && now - last2dMs < gap) {
+        rafId = requestAnimationFrame(draw2d);
+        return;
+      }
+      last2dMs = now;
       const t = (now - startTime) * 0.001;
       for (let i = 0; i < 3; i++) {
-        curA[i] += (targetA[i] - curA[i]) * 0.04;
-        curB[i] += (targetB[i] - curB[i]) * 0.04;
-        curC[i] += (targetC[i] - curC[i]) * 0.04;
+        curA[i] += (targetA[i] - curA[i]) * 0.08;
+        curB[i] += (targetB[i] - curB[i]) * 0.08;
+        curC[i] += (targetC[i] - curC[i]) * 0.08;
       }
-      curDark += (targetDark - curDark) * 0.05;
-      if (ctx) {
+      curDark += (targetDark - curDark) * 0.1;
+      if (ctx && !document.hidden) {
         const w = canvas.width;
         const h = canvas.height;
         ctx.fillStyle = curDark > 0.5 ? '#091114' : '#EFF5F5';
@@ -238,6 +267,9 @@ export function createLiquidGlassBackground(canvas) {
       },
       setEnergy(val) {
         energy = Math.max(0, Math.min(1, val));
+      },
+      setPlaying(playing) {
+        isPlaying = Boolean(playing);
       },
       setActive(enabled) {
         const next = Boolean(enabled);
@@ -297,20 +329,21 @@ export function createLiquidGlassBackground(canvas) {
       rafId = null;
       return;
     }
-    if (document.hidden || (lastRenderMs && now - lastRenderMs < 15)) {
+    const minGap = document.hidden ? 600 : (isPlaying ? 32 : 100);
+    if (document.hidden || (lastRenderMs && now - lastRenderMs < minGap)) {
       rafId = requestAnimationFrame(render);
       return;
     }
     lastRenderMs = now;
     const t = (now - startTime) * 0.001;
-    smoothX += (mouseX - smoothX) * 0.06;
-    smoothY += (mouseY - smoothY) * 0.06;
-    smoothEnergy += (energy - smoothEnergy) * 0.14;
-    curDark += (targetDark - curDark) * 0.06;
+    smoothX += (mouseX - smoothX) * 0.08;
+    smoothY += (mouseY - smoothY) * 0.08;
+    smoothEnergy += (energy - smoothEnergy) * 0.16;
+    curDark += (targetDark - curDark) * 0.09;
     for (let i = 0; i < 3; i++) {
-      curA[i] += (targetA[i] - curA[i]) * 0.04;
-      curB[i] += (targetB[i] - curB[i]) * 0.04;
-      curC[i] += (targetC[i] - curC[i]) * 0.04;
+      curA[i] += (targetA[i] - curA[i]) * 0.07;
+      curB[i] += (targetB[i] - curB[i]) * 0.07;
+      curC[i] += (targetC[i] - curC[i]) * 0.07;
     }
 
     gl.uniform2f(uRes, canvas.width, canvas.height);
@@ -338,6 +371,12 @@ export function createLiquidGlassBackground(canvas) {
     },
     setEnergy(val) {
       energy = Math.max(0, Math.min(1, val));
+    },
+    setPlaying(playing) {
+      isPlaying = Boolean(playing);
+    },
+    isSoftwareRenderer() {
+      return isSoftwareGl;
     },
     setActive(enabled) {
       const next = Boolean(enabled);

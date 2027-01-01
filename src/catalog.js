@@ -162,61 +162,27 @@ function yt(youtubeId, title, artist, genre, seedHex, isLive = false, duration =
 }
 
 export const YOUTUBE_CURATED = [
-  // Lo-Fi & Study
-  yt('jfKfPfyJRdk', 'lofi hip hop radio — beats to relax/study to', 'Lofi Girl', 'Lo-Fi', '#00838F', true, 0, 82),
-  yt('7NOSDKb0HlU', 'lofi hip hop radio — beats to study/relax to', 'Chillhop Music', 'Lo-Fi', '#B85C27', true, 0, 88),
-  yt('lTRiuFIWV54', '1 A.M Study Session — lofi hip hop mix', 'Lofi Girl', 'Lo-Fi', '#A64B63', false, 3678, 78),
-
-  // Hindi / Bollywood
-  yt('K25xd9M5e8I', 'Bollywood Romantic Lofi Hits · Slowed & Reverb', 'Hindi Lofi Jukebox', 'Hindi', '#A64B63', false, 0, 74),
-  yt('D2fQJ9Dd08o', 'Hindi Film Music · Lofi Slowed & Reverb Jukebox', 'Bollywood Lo-Fi', 'Hindi', '#B85C27', false, 0, 76),
-  yt('w_Z_rxfRuc4', '1 Hour of Pure Arijit Singh Lofi · Travel & Chill', 'Arijit Lofi Sessions', 'Hindi', '#00838F', false, 3600, 78),
-  yt('HBZbKLjZN-4', 'Best of Bollywood Hindi Lofi Slow & Reverb', 'Hindi Chill Beats', 'Hindi', '#3F6F58', false, 0, 76),
-  yt('HNQs1gAEbs0', '1 Hour Sad Hindi Lofi · Late Night Mix', 'Hindi Lofi Nights', 'Hindi', '#0F766E', false, 3600, 72),
-
-  // Indie / Pop
-  yt('-mHCIcFsyjI', 'Indie / Pop / Folk Compilation · New Discoveries', 'alexrainbirdMusic', 'Indie / Pop', '#3F6F58', false, 0, 98),
-  yt('QiqXvxu9J5E', 'Best Indie Songs · 2.5-Hour Playlist', 'Indie Soundwaves', 'Indie / Pop', '#B85C27', false, 9000, 104),
-  yt('yZSZGzs6WkQ', 'Relax & Unwind · Best New Chill Pop Mix', 'Chill Pop Selects', 'Indie / Pop', '#00838F', false, 0, 96),
-  yt('4MOvkBBz3ZM', 'Summer Mix · Feel Good Pop Hits', 'Feel Good Audio', 'Indie / Pop', '#A64B63', false, 0, 112),
-
-  // K-Pop
-  yt('hYtdZM7o0_0', 'Best K-Pop Lofi Playlist · Study & Chill', 'Dani.hz', 'K-Pop', '#A64B63', false, 0, 84),
-  yt('lsyjygwFe2k', 'K-Pop Cafe Music · Relax, Study & Work', 'Seoul Cafe Beats', 'K-Pop', '#B85C27', false, 0, 88),
-  yt('5Ghk5jVVLVs', '1 Hour Rainy Best K-Pop Lofi Mix', 'Emma K-Lofi', 'K-Pop', '#00838F', false, 3600, 80),
-
-  // Electronic & Synthwave
-  yt('4xDzrJKXOOY', 'synthwave radio — beats to chill/game to', 'Lofi Girl', 'Electronic', '#0F766E', true, 0, 102),
-  yt('EVdNpo8Aneo', 'NCS — Best of Chill Mix (Study & Relax)', 'NoCopyrightSounds', 'Electronic', '#00838F', false, 0, 108),
-  yt('yUXJjIvhZz8', 'NCS 10 Year Mix — 3 Hours Electronic', 'NoCopyrightSounds', 'Electronic', '#0F766E', false, 10800, 124),
-  yt('zyXmsVwZqX4', 'Cartoon, Jéja — Why We Lose (feat. Coleman Trapp)', 'NoCopyrightSounds', 'Electronic', '#B85C27', false, 213, 174),
-
-  // Deep House / Chillout
-  yt('6h-sEV6uNxo', 'Tropical Chillout Grooves · Waves & Lounge', 'Lounge Waves', 'House', '#00838F', false, 0, 116),
-  yt('QhMs-t7EhXY', 'Best Deep House Songs · Tropical House Journey', 'Inner Deep Radio', 'House', '#0F766E', false, 0, 120),
-  yt('wUEkfVap59A', 'Tropical House Radio 24/7 Live · Feel Good Vibes', 'Tropical House Radio', 'House', '#3F6F58', true, 0, 118),
-
-  // Jazz & Acoustic
-  yt('BywDOO99Ia0', 'Coffee Shop Music · Relax Jazz Cafe Piano & Guitar', 'Cafe Music BGM', 'Jazz & Acoustic', '#B85C27', false, 0, 86),
-  yt('U3n31M81RpE', 'Smooth Jazz Saxophone · Cool Cafe Vibes', 'Saxophone Lounge', 'Jazz & Acoustic', '#A64B63', false, 0, 82),
-  yt('ScGiTgblIMo', 'Peaceful Acoustic Guitar · Coffee Shop Vibes', 'Acoustic Cafe', 'Jazz & Acoustic', '#3F6F58', false, 0, 78),
-  yt('4d-px7ukUdo', 'Positive Coffee Jazz & Relaxing Bossa Nova', 'Morning Cafe Jazz', 'Jazz & Acoustic', '#B85C27', false, 0, 92),
-
-  // Classical Piano
-  yt('tCZfPsujMfk', 'Peaceful Classical Piano — Debussy, Chopin, Liszt', 'HalidonMusic', 'Classical', '#3F6F58', false, 0, 68),
-  yt('eX2mQHQfEV4', 'Classical Piano — Mozart, Chopin, Beethoven', 'Classical Masterworks', 'Classical', '#00838F', false, 0, 72),
-
-  // Ambient & Sleep
-  yt('qYnA9wWFHLI', 'Marconi Union — Weightless (10 Hour Ambient)', 'Just Music', 'Ambient', '#0F766E', false, 36000, 60),
-  yt('5O5-jJCNk_w', 'Space Ambient Music LIVE 24/7', 'Relaxation Ambient', 'Ambient', '#00838F', true, 0, 62),
-  yt('iJjsf3LIvEE', 'Cosmic Radio LIVE 24/7 · Deep Sleep & Study', 'Cosmic Radio', 'Ambient', '#A64B63', true, 0, 60),
+  // Verified single studio tracks (zero live streams, zero multi-hour mixes)
+  yt('De9VIp37CjY', 'Hola Amigo (feat. Seedhe Maut)', 'KR$NA', 'Hip-Hop', '#DC2626', false, 243, 100),
+  yt('BddP6PYo2gs', 'Kesariya (From "Brahmāstra")', 'Arijit Singh & Pritam', 'Hindi', '#B85C27', false, 173, 94),
+  yt('uChhQpHMmXE', 'Aaye Haaye', 'Karan Aujla', 'Punjabi', '#EA580C', false, 199, 108),
+  yt('fHI8X4OXluQ', 'Blinding Lights', 'The Weeknd', 'Pop', '#A64B63', false, 204, 171),
+  yt('Vs64cZbeY88', 'Seven (feat. Latto)', 'Jung Kook', 'K-Pop', '#EC4899', false, 185, 125),
+  yt('2g5xkLqIElU', 'Borderline', 'Tame Impala', 'Indie / Pop', '#6D28D9', false, 238, 98),
+  yt('IJSK_R0ZkGk', 'Instant Crush (feat. Julian Casablancas)', 'Daft Punk', 'Electronic', '#0F766E', false, 341, 110),
+  yt('mjP-si5Fy6k', 'Music is Better', 'RÜFÜS DU SOL', 'House', '#0D9488', false, 237, 120),
+  yt('zyXmsVwZqX4', 'Why We Lose (feat. Coleman Trapp)', 'Cartoon, Jéja', 'Electronic', '#B85C27', false, 213, 174),
+  yt('tKGKQPgQ9mY', 'Nuvole Bianche (Piano)', 'Ludovico Einaudi · Nathan Wu', 'Classical', '#3F6F58', false, 352, 68),
+  yt('PJeDIwD-VFg', 'Blue in Green', 'Miles Davis', 'Jazz & Acoustic', '#78350F', false, 215, 76),
+  yt('OzLhXesNkCI', 'Dream Is Collapsing', 'Hans Zimmer', 'Ambient', '#0E7490', false, 144, 120),
 ];
 
 export const YOUTUBE_GENRES = [
   'All',
-  'Live Radio',
-  'Lo-Fi',
+  'Hip-Hop',
   'Hindi',
+  'Punjabi',
+  'Pop',
   'Indie / Pop',
   'K-Pop',
   'Electronic',

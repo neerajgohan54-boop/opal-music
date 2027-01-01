@@ -2,11 +2,11 @@
   "name": "Opal Music",
   "short_name": "Opal",
   "id": "/",
-  "description": "3D liquid glass & Material You music player with persistent local files, lossless FLAC hub, Top 100 charts, YouTube audio, playlists, and listening parties.",
+  "description": "3D liquid glass & Material You music player with persistent local files, curated albums, Top 100 charts, YouTube audio & videos, playlists, and listening parties.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#061014",
-  "theme_color": "#061014",
+  "background_color": "#090c12",
+  "theme_color": "#090c12",
   "orientation": "any",
   "categories": ["music", "entertainment", "multimedia"],
   "icons": [
@@ -19,7 +19,7 @@
   ],
   "shortcuts": [
     { "name": "My Files", "url": "/?view=myfiles" },
-    { "name": "Lossless FLAC Hub", "url": "/?view=flac" },
+    { "name": "Albums", "url": "/?view=albums" },
     { "name": "Top 100 Charts", "url": "/?view=trending" },
     { "name": "YouTube Music", "url": "/?view=youtube" }
   ]

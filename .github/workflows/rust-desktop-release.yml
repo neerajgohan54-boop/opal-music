@@ -1,0 +1,243 @@
+name: Build Rust Desktop Releases
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            platform: linux
+          - label: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows
+          - label: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            platform: macos
+          - label: macos-x86_64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            platform: macos
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Prepare frontend config stubs & build web bundle
+        shell: bash
+        env:
+          OPAL_FIREBASE_CONFIG: ${{ secrets.OPAL_FIREBASE_CONFIG }}
+        run: |
+          if [ ! -f src/yt-client-config.json ]; then
+            echo '{}' > src/yt-client-config.json
+          fi
+          if [ ! -f firebase-applet-config.json ]; then
+            if [ -n "${OPAL_FIREBASE_CONFIG:-}" ]; then
+              printf '%s' "$OPAL_FIREBASE_CONFIG" > firebase-applet-config.json
+            else
+              echo '{"apiKey":"placeholder-key","authDomain":"localhost","projectId":"opal-local","firestoreDatabaseId":"(default)"}' > firebase-applet-config.json
+            fi
+          fi
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Build Rust release binary
+        shell: bash
+        run: |
+          cargo build --release --manifest-path rust/Cargo.toml --target ${{ matrix.target }}
+
+      - name: Package Linux (.tar.gz + .deb)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -e
+          VER="${GITHUB_REF_NAME:-1.0.0}"
+          VER="${VER#v}"
+          case "$VER" in [0-9]*.[0-9]*) ;; *) VER="1.0.0" ;; esac
+          BIN="rust/target/${{ matrix.target }}/release/opal-music"
+          mkdir -p out
+
+          # Portable .tar.gz for all Linux distros
+          STAGE_TAR="stage-tar/opal-music-${VER}-linux-x86_64"
+          mkdir -p "$STAGE_TAR"
+          cp "$BIN" "$STAGE_TAR/opal-music"
+          chmod 0755 "$STAGE_TAR/opal-music"
+          cp -r public "$STAGE_TAR/public"
+          rm -rf "$STAGE_TAR/public/downloads"
+          cp rust/README.md "$STAGE_TAR/README.md"
+          cat > "$STAGE_TAR/run-opal.sh" <<'EOF'
+          #!/usr/bin/env bash
+          DIR="$(cd "$(dirname "$0")" && pwd)"
+          if [ "$#" -eq 0 ]; then
+            exec "$DIR/opal-music" --app --public-dir "$DIR/public"
+          else
+            exec "$DIR/opal-music" --public-dir "$DIR/public" "$@"
+          fi
+          EOF
+          chmod 0755 "$STAGE_TAR/run-opal.sh"
+          tar -C stage-tar -czf "out/opal-music-${VER}-linux-x86_64.tar.gz" "opal-music-${VER}-linux-x86_64"
+
+          # Debian/Ubuntu/Mint/Pop!_OS .deb
+          DEB="stage-deb"
+          mkdir -p "$DEB/DEBIAN" "$DEB/opt/opal-music" "$DEB/usr/bin" "$DEB/usr/share/applications" "$DEB/usr/share/pixmaps"
+          cp "$BIN" "$DEB/opt/opal-music/opal-music"
+          chmod 0755 "$DEB/opt/opal-music/opal-music"
+          cp -r public "$DEB/opt/opal-music/public"
+          rm -rf "$DEB/opt/opal-music/public/downloads"
+          cp public/assets/ocean-glass.jpg "$DEB/usr/share/pixmaps/opal-music.jpg"
+          chmod 0644 "$DEB/usr/share/pixmaps/opal-music.jpg"
+          cat > "$DEB/usr/bin/opal-music" <<'EOF'
+          #!/usr/bin/env bash
+          if [ "$#" -eq 0 ]; then
+            exec /opt/opal-music/opal-music --app --public-dir /opt/opal-music/public
+          else
+            exec /opt/opal-music/opal-music --public-dir /opt/opal-music/public "$@"
+          fi
+          EOF
+          chmod 0755 "$DEB/usr/bin/opal-music"
+          cat > "$DEB/usr/share/applications/opal-music.desktop" <<'EOF'
+          [Desktop Entry]
+          Name=Opal Music
+          Comment=3D Liquid Glass Music Player & Listening Parties (Rust)
+          Exec=/usr/bin/opal-music
+          Icon=opal-music
+          StartupWMClass=opal-music
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Audio;Music;Player;
+          EOF
+          chmod 0644 "$DEB/usr/share/applications/opal-music.desktop"
+          INSTALLED_KB=$(du -sk "$DEB/opt" "$DEB/usr" | awk '{s+=$1} END {print s}')
+          cat > "$DEB/DEBIAN/control" <<EOF
+          Package: opal-music
+          Version: ${VER}
+          Section: sound
+          Priority: optional
+          Architecture: amd64
+          Installed-Size: ${INSTALLED_KB}
+          Depends: libc6, libgcc-s1
+          Maintainer: Opal Music <https://github.com/${GITHUB_REPOSITORY}>
+          Description: Opal Music — 3D Liquid Glass Music & Video Player (Rust)
+           Ultra-fast Rust (axum + tokio + rustls) backend and native standalone
+           desktop app launcher with keyless YouTube Music radio, Spotify & Apple
+           Music playlist import, Top 100 charts, synced lyrics, and listening parties.
+          EOF
+          chmod 0644 "$DEB/DEBIAN/control"
+          dpkg-deb --build --root-owner-group "$DEB" "out/opal-music_${VER}_amd64.deb"
+
+      - name: Package Windows (.zip)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME.TrimStart('v') } else { '1.0.0' }
+          if (-not ($ver -match '^\d+\.\d+')) { $ver = '1.0.0' }
+          $stage = "stage-win/opal-music-$ver-windows-x86_64"
+          New-Item -ItemType Directory -Force -Path $stage, "out" | Out-Null
+          Copy-Item "rust/target/${{ matrix.target }}/release/opal-music.exe" "$stage/opal-music.exe"
+          Copy-Item -Recurse "public" "$stage/public"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$stage/public/downloads"
+          Copy-Item "rust/README.md" "$stage/README.md"
+          @"
+          @echo off
+          set "DIR=%~dp0"
+          "%DIR%opal-music.exe" --app --public-dir "%DIR%public"
+          "@ | Set-Content -Path "$stage/Run-Opal.cmd" -Encoding ASCII
+          Compress-Archive -Path $stage -DestinationPath "out/opal-music-$ver-windows-x86_64.zip" -Force
+
+      - name: Package macOS (.tar.gz with .app launcher)
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -e
+          VER="${GITHUB_REF_NAME:-1.0.0}"
+          VER="${VER#v}"
+          case "$VER" in [0-9]*.[0-9]*) ;; *) VER="1.0.0" ;; esac
+          ARCH_NAME="${{ matrix.label }}"
+          BIN="rust/target/${{ matrix.target }}/release/opal-music"
+          STAGE="stage-mac/opal-music-${VER}-${ARCH_NAME}"
+          APP="$STAGE/Opal Music.app/Contents"
+          mkdir -p out "$APP/MacOS" "$APP/Resources"
+          cp "$BIN" "$STAGE/opal-music"
+          chmod 0755 "$STAGE/opal-music"
+          cp -r public "$STAGE/public"
+          rm -rf "$STAGE/public/downloads"
+          cp rust/README.md "$STAGE/README.md"
+          cat > "$APP/MacOS/Opal Music" <<'EOF'
+          #!/usr/bin/env bash
+          DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+          exec "$DIR/opal-music" --app --public-dir "$DIR/public"
+          EOF
+          chmod 0755 "$APP/MacOS/Opal Music"
+          cat > "$APP/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Opal Music</string>
+            <key>CFBundleExecutable</key><string>Opal Music</string>
+            <key>CFBundleIdentifier</key><string>app.opalmusic.rust</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>1.0.0</string>
+          </dict></plist>
+          PLIST
+          tar -C stage-mac -czf "out/opal-music-${VER}-${ARCH_NAME}.tar.gz" "opal-music-${VER}-${ARCH_NAME}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opal-music-${{ matrix.label }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-files
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          generate_release_notes: true
