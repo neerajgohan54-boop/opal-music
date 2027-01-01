@@ -1405,7 +1405,16 @@ function mapYtSearchToMixTrack(v, genre = 'Music', reason = 'YouTube Music Radio
   const rawArtist = String(v.artist || '');
   const dur = Number(v.duration) || 0;
   if (dur > 0 && (dur < MIN_FULL_SONG_SEC || dur > 480)) return null;
-  if (YT_NOISE_RE.test(rawTitle) || LONG_MIX_RE.test(rawTitle) || LIVE_STREAM_RE.test(rawTitle) || SHORT_CLIP_RE.test(rawTitle)) return null;
+  if (
+    YT_NOISE_RE.test(rawTitle) ||
+    YT_NOISE_RE.test(rawArtist) ||
+    JUNK_TRACK_RE.test(rawTitle) ||
+    JUNK_TRACK_RE.test(rawArtist) ||
+    /chipm?unk|alvin\s+and\s+the|kids\s*bop|off?icialchip/i.test(`${rawTitle} ${rawArtist}`) ||
+    LONG_MIX_RE.test(rawTitle) ||
+    LIVE_STREAM_RE.test(rawTitle) ||
+    SHORT_CLIP_RE.test(rawTitle)
+  ) return null;
   const parsed = cleanYtTrackTitleAndArtist(rawTitle, rawArtist);
   return {
     id: `yt-${vid}`,

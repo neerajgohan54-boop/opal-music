@@ -294,12 +294,13 @@ const $ = (id) => document.getElementById(id);
 function toast(msg) {
   const region = $('toast-region');
   if (!region) return;
-  while (region.children.length >= 2) region.firstElementChild.remove();
+  region.innerHTML = '';
   const el = document.createElement('div');
   el.className = 'toast';
   el.textContent = msg;
   region.appendChild(el);
-  setTimeout(() => el.remove(), 2900);
+  window.clearTimeout(region._t);
+  region._t = window.setTimeout(() => el.remove(), 2400);
 }
 
 function escapeHtml(str) {

@@ -37,7 +37,7 @@ BOGUS_OWNER_RE = re.compile(
     re.I,
 )
 REMIX_NOISE_RE = re.compile(
-    r"\b(slowed|reverb|synthwave|8d|nightcore|sped\s*up|lofi|lo-fi|karaoke|ringtone|status|mashup|chipmunk|bass\s*boosted|cover\s+by|dj\s+remix|unplugged\s+cover)\b",
+    r"\b(slowed|reverb|synthwave|8d|nightcore|sped\s*up|lofi|lo-fi|karaoke|ringtone|status|mashup|chipmunks?|alvin\s+and\s+the|kids\s*bop|bass\s*boosted|cover\s+by|dj\s+remix|unplugged\s+cover)\b",
     re.I,
 )
 GENERIC_OWNER_RE = re.compile(

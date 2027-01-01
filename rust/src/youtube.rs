@@ -202,6 +202,9 @@ pub fn map_yt_search_to_mix_track(
         return None;
     }
     if YT_NOISE_RE.is_match(raw_title)
+        || YT_NOISE_RE.is_match(raw_artist)
+        || crate::util::JUNK_TRACK_RE.is_match(raw_title)
+        || crate::util::JUNK_TRACK_RE.is_match(raw_artist)
         || LONG_MIX_RE.is_match(raw_title)
         || LIVE_STREAM_RE.is_match(raw_title)
         || SHORT_CLIP_RE.is_match(raw_title)

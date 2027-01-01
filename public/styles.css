@@ -14369,14 +14369,14 @@ html[data-surface='all-glass']:not([data-theme='light']) body {
     #060912 !important;
   color: #f8fafc !important;
 }
-html[data-surface='all-glass'] .hero-deck {
+html[data-surface='all-glass'] body:not(.tab-focused):not(.search-focused):not(.cinema-mode) .hero-deck {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   text-align: center !important;
   border-radius: 30px !important;
-  padding: clamp(26px, 3vw, 38px) !important;
-  gap: 20px !important;
+  padding: 16px 24px !important;
+  gap: 10px !important;
 }
 html[data-surface='all-glass'] .hero-visual-side {
   display: flex !important;
@@ -15100,9 +15100,348 @@ html[data-theme='light'] .nav-rail .nav-search-form .search-suggestions {
   }
 }
 
+/* =====================================================================
+   v54: COHESIVE UI OVERHAUL (Single Source of Truth — Zero Conflicts)
+   Fixes:
+   - Play/Pause/Prev/Next visible above the fold on 1440x757 & 1280x720
+   - Toasts moved to top-right (never cover Play button or mini-player)
+   - Zero double-player when switching to Crystal on Albums/Top 100
+   - Stray fixed rainbow edge border (.rgb-edge-glow) removed
+   - Smooth edge fades on topbar rolling lyrics & artist quick-search row
+   - Album NEW·2026 badge moved to top-left (stops covering cover text)
+   - Bottom padding clearance above floating mini-player (desktop + mobile)
+   - Mobile 390px #hero-compact-bar never crushes title/artist to "C. / E."
+   ===================================================================== */
 
+/* 1. Never show a double player on Albums / Top 100 / Search / Cinema views */
+body.tab-focused #hero-deck,
+body.search-focused #hero-deck,
+body.cinema-mode #hero-deck {
+  display: none !important;
+}
 
+/* 2. Remove distracting thin rainbow border artifact hugging viewport edge */
+.rgb-edge-glow {
+  display: none !important;
+}
 
+/* 3. Instant glitch-free snap across theme/surface/mode switches */
+html.is-theme-switching *,
+html.is-theme-switching *::before,
+html.is-theme-switching *::after {
+  transition: none !important;
+}
 
+/* 4. Toast notifications top-right (clear of mini-player, transport & mobile nav) */
+.toast-region {
+  top: 74px !important;
+  right: 18px !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 260 !important;
+  align-items: flex-end !important;
+  max-width: min(360px, calc(100vw - 24px)) !important;
+}
+.toast {
+  background: rgba(12, 16, 26, 0.94) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  padding: 9px 14px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+html[data-theme='light'] .toast {
+  background: rgba(15, 23, 42, 0.94) !important;
+  color: #f8fafc !important;
+}
 
+/* 5. Smooth edge fades on topbar rolling lyrics & quick-search artist chip row */
+.topbar #topbar-now-playing .topbar-np-lyric-viewport,
+.topbar #topbar-now-playing.topbar-np-bubble.lyrics-only .lyric-ticker-viewport {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%) !important;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%) !important;
+}
+#search-dock.chips-only-dock {
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  padding: 8px 12px !important;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 93%, transparent 100%) !important;
+  mask-image: linear-gradient(90deg, #000 0%, #000 93%, transparent 100%) !important;
+}
+#search-dock.chips-only-dock::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* 6. Clean top-left NEW·2026 album badge so cover artwork titles stay legible */
+.album-card-art-wrap .album-pill {
+  top: 8px !important;
+  left: 8px !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  padding: 3px 8px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  background: rgba(8, 12, 20, 0.80) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+
+/* 7. Bottom clearance so floating mini-player never hides cards */
+.app-shell {
+  padding-bottom: 108px !important;
+}
+
+/* 8. Compact above-the-fold Hero Deck on desktop (Play/Pause visible immediately!) */
+@media (min-width: 960px) {
+  .hero-deck {
+    padding: 16px 22px !important;
+    gap: 18px !important;
+    border-radius: 24px !important;
+  }
+  .hero-deck .prism-stage {
+    width: 196px !important;
+    height: 196px !important;
+  }
+  .hero-deck .prism-card {
+    width: 188px !important;
+    height: 188px !important;
+  }
+  .hero-deck .hero-controls-side {
+    gap: 8px !important;
+  }
+  .hero-deck .hero-title {
+    font-size: clamp(1.5rem, 2.3vw, 2.25rem) !important;
+    line-height: 1.12 !important;
+    margin-bottom: 2px !important;
+  }
+  .hero-deck .hero-subtitle {
+    font-size: 0.92rem !important;
+    margin-bottom: 4px !important;
+  }
+  .hero-deck .hero-meta-pills {
+    gap: 5px !important;
+  }
+  .hero-deck .hero-meta-pills > * {
+    font-size: 11px !important;
+    padding: 3px 9px !important;
+  }
+  .hero-deck .spectrum-wrap {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    border-radius: 16px !important;
+  }
+  .hero-deck .viz-toolbar {
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    align-items: center !important;
+  }
+  .hero-deck .viz-mode-bar {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 4px !important;
+    padding-bottom: 1px !important;
+  }
+  .hero-deck .viz-mode-bar::-webkit-scrollbar {
+    display: none !important;
+  }
+  .hero-deck .viz-pill {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 3px 9px !important;
+    font-size: 11px !important;
+  }
+  .hero-deck .spectrum-caption {
+    display: none !important;
+  }
+  .hero-deck #spectrum-canvas {
+    height: 48px !important;
+  }
+  .hero-deck #wavy-scrubber {
+    height: 24px !important;
+  }
+  .hero-deck .scrubber-block {
+    gap: 2px !important;
+  }
+  .hero-deck .transport-row {
+    gap: 8px !important;
+    margin-top: 2px !important;
+  }
+  .hero-deck .play-morph-btn {
+    width: 48px !important;
+    height: 48px !important;
+  }
+  .hero-deck .utility-row {
+    gap: 8px !important;
+    padding-top: 2px !important;
+  }
+  /* Also keep Crystal mode Hero Deck compact above 720-757px fold */
+  html[data-surface='all-glass'] body:not(.tab-focused):not(.search-focused):not(.cinema-mode) .hero-deck {
+    padding: 12px 20px !important;
+    gap: 6px !important;
+  }
+  html[data-surface='all-glass'] .prism-stage {
+    width: 118px !important;
+    height: 118px !important;
+  }
+  html[data-surface='all-glass'] .prism-card {
+    width: 112px !important;
+    height: 112px !important;
+  }
+  html[data-surface='all-glass'] .hero-title {
+    font-size: clamp(1.35rem, 2vw, 1.85rem) !important;
+    margin-bottom: 0 !important;
+  }
+}
+
+/* 9. Clean Light Mode high-contrast tokens */
+html[data-theme='light'] body {
+  background: linear-gradient(160deg, #f8fafc 0%, #e2e8f0 100%) !important;
+  color: #0f172a !important;
+}
+html[data-theme='light'] .glass-panel,
+html[data-theme='light'] .topbar.glass-panel,
+html[data-theme='light'] .nav-rail.glass-panel,
+html[data-theme='light'] .side-column.glass-panel,
+html[data-theme='light'] .hero-deck.glass-panel,
+html[data-theme='light'] .mini-player.glass-panel {
+  background: rgba(255, 255, 255, 0.90) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+  box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.14) !important;
+}
+html[data-theme='light'] .hero-title,
+html[data-theme='light'] .album-title,
+html[data-theme='light'] .track-title,
+html[data-theme='light'] .section-title,
+html[data-theme='light'] h1,
+html[data-theme='light'] h2,
+html[data-theme='light'] h3 {
+  color: #0f172a !important;
+}
+html[data-theme='light'] .hero-subtitle,
+html[data-theme='light'] .album-artist,
+html[data-theme='light'] .track-artist,
+html[data-theme='light'] .section-sub {
+  color: #334155 !important;
+}
+html[data-theme='light'] .pill-btn.glass-chip,
+html[data-theme='light'] .icon-btn.glass-chip,
+html[data-theme='light'] .nav-tab:not(.active),
+html[data-theme='light'] .side-tab:not(.active),
+html[data-theme='light'] .viz-pill:not(.active),
+html[data-theme='light'] .stage-mode-pill:not(.active) {
+  background: rgba(15, 23, 42, 0.06) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  color: #0f172a !important;
+}
+html[data-theme='light'] .side-column .queue-item,
+html[data-theme='light'] .side-column .rec-card,
+html[data-theme='light'] .side-column .for-you-hero,
+html[data-theme='light'] .album-card {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(15, 23, 42, 0.10) !important;
+  color: #0f172a !important;
+}
+html[data-theme='light'] .bg-art-tile {
+  opacity: 0.14 !important;
+}
+html[data-theme='light'] .yt-search-form {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+html[data-theme='light'] .yt-search-form input {
+  color: #0f172a !important;
+}
+html[data-theme='light'] .yt-search-form input::placeholder {
+  color: #64748b !important;
+}
+
+/* 10. Crisp solid-frosted Controls Popover (ID specificity beats .glass-panel — ZERO bleed-through!) */
+#controls-popover,
+#controls-popover.glass-panel,
+html[data-surface='all-glass'] #controls-popover.glass-panel,
+html[data-surface='flat'] #controls-popover.glass-panel,
+html[data-surface='3d-glass'] #controls-popover.glass-panel {
+  z-index: 250 !important;
+  background: #0d121e !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 24px 60px -10px rgba(0, 0, 0, 0.90) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-theme='light'] #controls-popover,
+html[data-theme='light'] #controls-popover.glass-panel,
+html[data-theme='light'][data-surface='all-glass'] #controls-popover.glass-panel,
+html[data-theme='light'][data-surface='flat'] #controls-popover.glass-panel,
+html[data-theme='light'][data-surface='3d-glass'] #controls-popover.glass-panel {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.16) !important;
+  color: #0f172a !important;
+  box-shadow: 0 22px 52px -12px rgba(15, 23, 42, 0.24) !important;
+}
+html[data-theme='light'] #controls-popover .ctrl-group-label,
+html[data-theme='light'] #controls-popover .source-pill:not(.active),
+html[data-theme='light'] #controls-popover .gfx-pill:not(.active),
+html[data-theme='light'] #controls-popover .surface-pill:not(.active),
+html[data-theme='light'] #controls-popover .pill-btn.glass-chip:not(.active) {
+  color: #0f172a !important;
+}
+
+/* 11. Mobile (<= 720px) — fix crushed "C. / E." compact bar, toast & bottom stack */
+@media (max-width: 720px) {
+  .toast-region {
+    top: 10px !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: auto !important;
+    max-width: none !important;
+    align-items: center !important;
+  }
+  .app-shell {
+    padding-bottom: calc(168px + env(safe-area-inset-bottom)) !important;
+  }
+  .mini-player {
+    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    transform: none !important;
+  }
+  #hero-compact-bar {
+    gap: 8px !important;
+    padding: 8px 10px !important;
+  }
+  #hero-compact-bar .compact-meta {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  #hero-compact-bar .compact-meta strong,
+  #hero-compact-bar .compact-meta span {
+    display: block !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  #hero-compact-bar .compact-actions {
+    flex: 0 0 auto !important;
+    gap: 5px !important;
+  }
+  #hero-expand-btn {
+    padding: 6px 8px !important;
+    min-width: 34px !important;
+  }
+  #hero-expand-btn span:last-child {
+    display: none !important;
+  }
+}
 
