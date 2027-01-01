@@ -750,3 +750,108 @@ pub async fn fetch_youtube_mix_for_seed(
         .collect();
     (filtered, seed_yt_id)
 }
+
+#[derive(Clone, Debug)]
+pub struct YtmBridgeInfo {
+    pub available: bool,
+    pub version: String,
+    pub auth: bool,
+    pub python: String,
+    pub script: String,
+}
+
+static YTM_BRIDGE_INFO: std::sync::OnceLock<YtmBridgeInfo> = std::sync::OnceLock::new();
+
+fn locate_ytm_script() -> Option<std::path::PathBuf> {
+    if let Ok(cwd) = std::env::current_dir() {
+        for rel in ["scripts/ytm_bridge.py", "../scripts/ytm_bridge.py"] {
+            let p = cwd.join(rel);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            for rel in [
+                "scripts/ytm_bridge.py",
+                "../scripts/ytm_bridge.py",
+                "../../scripts/ytm_bridge.py",
+                "../../../scripts/ytm_bridge.py",
+            ] {
+                let p = parent.join(rel);
+                if p.is_file() {
+                    return Some(p);
+                }
+            }
+        }
+    }
+    None
+}
+
+pub async fn get_ytm_bridge_info() -> YtmBridgeInfo {
+    if let Some(cached) = YTM_BRIDGE_INFO.get() {
+        return cached.clone();
+    }
+    let python = std::env::var("YTMUSIC_PYTHON").unwrap_or_else(|_| {
+        if cfg!(windows) {
+            "python".to_string()
+        } else {
+            "python3".to_string()
+        }
+    });
+    let mut info = YtmBridgeInfo {
+        available: false,
+        version: String::new(),
+        auth: false,
+        python: python.clone(),
+        script: String::new(),
+    };
+    if let Some(script_path) = locate_ytm_script() {
+        let script_str = script_path.to_string_lossy().to_string();
+        let mut probe_cmd = tokio::process::Command::new(&python);
+        probe_cmd.arg(&script_str).arg("probe").kill_on_drop(true);
+        let fut = probe_cmd.output();
+        if let Ok(Ok(out)) = tokio::time::timeout(Duration::from_millis(4500), fut).await {
+            if let Ok(val) = serde_json::from_slice::<Value>(&out.stdout) {
+                if val.get("ok").and_then(|v| v.as_bool()).unwrap_or(false)
+                    && val.get("available").and_then(|v| v.as_bool()).unwrap_or(false)
+                {
+                    info.available = true;
+                    info.version = val
+                        .get("version")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    info.auth = val.get("auth").and_then(|v| v.as_bool()).unwrap_or(false);
+                    info.script = script_str;
+                }
+            }
+        }
+    }
+    let _ = YTM_BRIDGE_INFO.set(info.clone());
+    info
+}
+
+pub async fn run_ytm_bridge(args: &[&str], timeout_ms: u64) -> Option<Value> {
+    let info = get_ytm_bridge_info().await;
+    if !info.available || info.script.is_empty() {
+        return None;
+    }
+    let mut cmd = tokio::process::Command::new(&info.python);
+    cmd.arg(&info.script).kill_on_drop(true);
+    for a in args {
+        cmd.arg(a);
+    }
+    let out = tokio::time::timeout(Duration::from_millis(timeout_ms), cmd.output())
+        .await
+        .ok()?
+        .ok()?;
+    let val = serde_json::from_slice::<Value>(&out.stdout).ok()?;
+    if val.get("ok").and_then(|v| v.as_bool()).unwrap_or(false) {
+        Some(val)
+    } else {
+        None
+    }
+}
+

@@ -4,9 +4,55 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const YTM_BRIDGE_SCRIPT = path.join(__dirname, 'scripts', 'ytm_bridge.py');
+const YTM_PYTHON_BIN = process.env.YTMUSIC_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+let _ytmProbePromise = null;
+let _ytmStatusCache = { available: false, version: '', auth: false, checkedAt: 0 };
+
+function runYtmBridge(args, timeoutMs = 8500) {
+  return new Promise((resolve) => {
+    if (!fs.existsSync(YTM_BRIDGE_SCRIPT)) {
+      return resolve({ ok: false, error: 'bridge_missing' });
+    }
+    execFile(
+      YTM_PYTHON_BIN,
+      [YTM_BRIDGE_SCRIPT, ...args],
+      { timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024, windowsHide: true },
+      (err, stdout) => {
+        if (err && !stdout) return resolve({ ok: false, error: String(err.message || 'exec_failed').slice(0, 120) });
+        try {
+          const parsed = JSON.parse(String(stdout || '').trim());
+          resolve(parsed && typeof parsed === 'object' ? parsed : { ok: false, error: 'bad_json' });
+        } catch {
+          resolve({ ok: false, error: 'invalid_json' });
+        }
+      }
+    );
+  });
+}
+
+function probeYtmBridge() {
+  if (_ytmProbePromise && Date.now() - _ytmStatusCache.checkedAt < 5 * 60 * 1000) {
+    return _ytmProbePromise;
+  }
+  _ytmProbePromise = runYtmBridge(['probe'], 4500).then((res) => {
+    _ytmStatusCache = {
+      available: Boolean(res?.ok && res?.available),
+      version: String(res?.version || ''),
+      auth: Boolean(res?.auth),
+      checkedAt: Date.now(),
+    };
+    return _ytmStatusCache;
+  });
+  return _ytmProbePromise;
+}
+// Warm probe non-blockingly on startup
+probeYtmBridge().catch(() => {});
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8080;
@@ -38,14 +84,31 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/health', async (_req, res) => {
+  const ytm = await probeYtmBridge();
   res.json({
     ok: true,
     service: 'opal-music',
     ytSearchConfigured: true,
-    ytAlgorithm: 'youtube-innertube-radio',
+    ytAlgorithm: ytm.available ? 'ytmusicapi+innertube-radio' : 'youtube-innertube-radio',
+    ytmusicapi: { available: ytm.available, version: ytm.version || null, auth: ytm.auth },
     spotifyEmbedReady: true,
     inSiteCatalog: true,
+  });
+});
+
+app.get('/api/ytm-status', async (_req, res) => {
+  const ytm = await probeYtmBridge();
+  res.json({
+    ok: true,
+    available: ytm.available,
+    version: ytm.version || null,
+    auth: ytm.auth,
+    docsUrl: 'https://ytmusicapi.readthedocs.io/en/stable/',
+    playbackEngine: 'youtube-iframe-player',
+    note: ytm.available
+      ? 'ytmusicapi active for radio, lyrics fallback, and search enrichment; audio/video plays inside the YouTube IFrame Player.'
+      : 'Pure Node Innertube active. Install Python ytmusicapi locally (pip install ytmusicapi) to enable the ytmusicapi bridge.',
   });
 });
 
@@ -746,7 +809,7 @@ app.get('/api/lyrics', async (req, res) => {
       ? chosen.plainLyrics.split(/\r?\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 260)
       : [];
 
-    const payload = (lines.length || plainLines.length)
+    let payload = (lines.length || plainLines.length)
       ? {
           found: true,
           synced: lines.length > 0,
@@ -756,6 +819,23 @@ app.get('/api/lyrics', async (req, res) => {
           plainLines,
         }
       : { found: false, synced: false, lines: [], plainLines: [] };
+
+    if (!payload.found) {
+      const youtubeId = cleanText(req.query.youtubeId, 24);
+      if (YT_ID_REGEX.test(youtubeId)) {
+        const ytm = await probeYtmBridge();
+        if (ytm.available) {
+          const ytmRes = await runYtmBridge(['lyrics', youtubeId], 7500);
+          if (ytmRes?.ok && ytmRes?.found) {
+            payload.found = true;
+            payload.synced = Boolean(ytmRes.synced && Array.isArray(ytmRes.lines) && ytmRes.lines.length);
+            payload.lines = Array.isArray(ytmRes.lines) ? ytmRes.lines : [];
+            payload.plainLines = Array.isArray(ytmRes.plainLines) ? ytmRes.plainLines : [];
+            payload.source = 'ytmusicapi';
+          }
+        }
+      }
+    }
 
     if (lyricsCache.size >= 150) {
       const oldest = lyricsCache.keys().next().value;
@@ -1577,23 +1657,37 @@ app.get('/api/related', async (req, res) => {
     return res.json({ ...hit.data, tracks: hit.data.tracks.filter((t) => t.trackKey !== excludeKey) });
   }
 
-  // PRIMARY: YouTube's actual RD Mix algorithm + iTunes album art strictly for backdrop artist bubbles
+  // PRIMARY: ytmusicapi watch-playlist radio (when Python ytmusicapi bridge is active) -> fallback to Innertube RD Mix
   const albumUrl = artistQuery
     ? `https://itunes.apple.com/search?term=${encodeURIComponent(artistQuery)}&media=music&entity=album&limit=10`
     : '';
+  let ytmRadioTracks = [];
+  let relSource = 'youtube-mix';
+  const ytm = YT_ID_REGEX.test(youtubeId) ? await probeYtmBridge() : { available: false };
   const [mixRes, albRes] = await Promise.allSettled([
-    fetchYouTubeMixForSeed({
-      youtubeId,
-      title,
-      artist: artistQuery,
-      genre: effectiveGenre,
-      excludeKey,
-      max: 40,
-    }),
+    (async () => {
+      if (ytm.available && YT_ID_REGEX.test(youtubeId)) {
+        const yRes = await runYtmBridge(['radio', youtubeId, '36'], 8500);
+        if (yRes?.ok && Array.isArray(yRes.tracks) && yRes.tracks.length >= 6) {
+          ytmRadioTracks = yRes.tracks;
+          relSource = 'ytmusicapi-radio';
+          return { tracks: yRes.tracks, seedYtId: youtubeId };
+        }
+      }
+      return fetchYouTubeMixForSeed({
+        youtubeId,
+        title,
+        artist: artistQuery,
+        genre: effectiveGenre,
+        excludeKey,
+        max: 40,
+      });
+    })(),
     albumUrl ? fetchJsonWithTimeout(albumUrl, 4500) : Promise.resolve({ results: [] }),
   ]);
 
   let tracks = mixRes.status === 'fulfilled' ? mixRes.value.tracks : [];
+  if (ytmRadioTracks.length >= 6) tracks = ytmRadioTracks;
   const albums = albRes.status === 'fulfilled'
     ? (Array.isArray(albRes.value?.results) ? albRes.value.results : []).map(mapItunesAlbum).filter(Boolean)
     : [];
@@ -1635,7 +1729,7 @@ app.get('/api/related', async (req, res) => {
   });
 
   const payload = {
-    source: 'youtube-mix',
+    source: relSource,
     queryArtist: artistQuery || 'YouTube Mix',
     queryGenre: effectiveGenre,
     peers: peerNames,
@@ -1830,7 +1924,42 @@ app.get('/api/yt-search', async (req, res) => {
   const allowLong = false;
   const pageToken = cleanText(req.query.pageToken, 200);
   const cacheKey = ytSearchCacheKey(q, mode, pageToken, maxResults, allowLong); const cachedPayload = ytSearchCacheGet(cacheKey); if (cachedPayload) return res.json({ ...cachedPayload, cached: true });
-  if (!pageToken) { try { const inner = await innertubeSearch(q, maxResults, { allowLong }); if (inner.length) { const payload = { configured: true, query: q, results: inner, source: 'innertube' }; ytSearchCacheSet(cacheKey, payload); return res.json({ ...payload, cached: false }); } } catch (e) { console.warn('Innertube search failed, falling back to official API:', e.message); } }
+  if (!pageToken) {
+    try {
+      const inner = await innertubeSearch(q, maxResults, { allowLong });
+      if (inner.length >= 4) {
+        const payload = { configured: true, query: q, results: inner, source: 'innertube' };
+        ytSearchCacheSet(cacheKey, payload);
+        return res.json({ ...payload, cached: false });
+      }
+      const ytm = await probeYtmBridge();
+      if (ytm.available) {
+        const yRes = await runYtmBridge(['search', q, String(maxResults)], 7500);
+        if (yRes?.ok && Array.isArray(yRes.results) && yRes.results.length) {
+          const seen = new Set(inner.map((x) => x.youtubeId));
+          const merged = [...inner];
+          for (const it of yRes.results) {
+            if (it?.youtubeId && !seen.has(it.youtubeId)) {
+              seen.add(it.youtubeId);
+              merged.push(it);
+            }
+          }
+          if (merged.length) {
+            const payload = { configured: true, query: q, results: merged.slice(0, maxResults), source: inner.length ? 'innertube+ytmusicapi' : 'ytmusicapi' };
+            ytSearchCacheSet(cacheKey, payload);
+            return res.json({ ...payload, cached: false });
+          }
+        }
+      }
+      if (inner.length) {
+        const payload = { configured: true, query: q, results: inner, source: 'innertube' };
+        ytSearchCacheSet(cacheKey, payload);
+        return res.json({ ...payload, cached: false });
+      }
+    } catch (e) {
+      console.warn('Innertube search failed, falling back to official API:', e.message);
+    }
+  }
   if (Date.now() < ytQuotaUntil) return res.status(429).json({ configured: true, query: q, results: [], quotaExceeded: true, error: 'YouTube search quota reached. Cached and other sources still work; try again later.' });
   const apiKey = headerKey || process.env.YOUTUBE_API_KEY || ''; if (!apiKey) return res.json({ configured: false, query: q, results: [] });
   const apiUrl = new URL('https://www.googleapis.com/youtube/v3/search');

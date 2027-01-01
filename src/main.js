@@ -1216,6 +1216,7 @@ async function loadTrackLyrics(track) {
       artist: track.artist || '',
       album: track.album || '',
       duration: String(Math.round(track.fullDuration || track.duration || 0)),
+      ...(track.youtubeId ? { youtubeId: track.youtubeId } : {}),
     });
     const res = await fetch(`/api/lyrics?${qs.toString()}`);
     if (!res.ok) return;
@@ -1595,7 +1596,7 @@ function updateHeroUI() {
   $('source-badge-icon').textContent = iconMap[t.source] || 'music_note';
   $('source-badge-text').textContent = labelMap[t.source] || 'Audio';
   $('spectrum-caption').textContent =
-    t.source === 'youtube' ? 'Ambient Pulse Sync' : 'Background-safe audio';
+    t.source === 'youtube' ? 'Video Color Sync' : 'Background-safe audio';
   $('time-total').textContent = t.isLive ? 'LIVE' : formatTime(getCurrentDuration());
 
   const miniCover = $('mini-cover');
@@ -5678,10 +5679,6 @@ function applyArtPalette(colors) {
 
   // Dynamically transform the ENTIRE website, browser bar & background to harmonize with every album cover / live video frame!
   const bTheme = state.browserTheme || 'auto';
-  if ($('cinema-color-dot') && c1) {
-    $('cinema-color-dot').style.background = c1;
-    $('cinema-color-dot').style.boxShadow = `0 0 12px ${c1}`;
-  }
   if (!state.manualThemeLock && bTheme === 'auto' && c1) {
     r.setProperty('--accent-a', c1Ink);
     r.setProperty('--accent-b', c2 || c1);
@@ -6789,7 +6786,8 @@ function bindEvents() {
     state.rgbMode = !state.rgbMode;
     $('rgb-toggle-btn').classList.toggle('active', state.rgbMode);
     document.body.classList.toggle('rgb-active', state.rgbMode);
-    toast(state.rgbMode ? 'RGB Ambilight ON' : 'RGB Ambilight OFF');
+    if (!state.rgbMode) document.body.classList.remove('is-video-color-sync');
+    toast(state.rgbMode ? 'Video Colors sync ON' : 'Video Colors sync OFF');
   });
   $('theme-toggle-btn')?.addEventListener('click', () => applyMaterialTheme(state.seedHex, !state.darkMode));
   $('brand-home').addEventListener('click', (e) => {
@@ -8768,35 +8766,66 @@ if (inviteCode.length === 6) {
   let lastVideoFrameBucket = -1;
   let lastVideoIdLoaded = '';
 
+  function lerpHex(hexA, hexB, t) {
+    const parse = (h) => {
+      const c = String(h || '#56d6e5').replace('#', '');
+      if (c.length !== 6) return [86, 214, 229];
+      return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+    };
+    const [r1, g1, b1] = parse(hexA);
+    const [r2, g2, b2] = parse(hexB);
+    const f = Math.max(0, Math.min(1, t));
+    return rgbToHex(
+      Math.round(r1 + (r2 - r1) * f),
+      Math.round(g1 + (g2 - g1) * f),
+      Math.round(b1 + (b2 - b1) * f)
+    );
+  }
+
   function sampleImgPalette(imgUrl, fallbackHex = '#56d6e5') {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
         try {
           const c = document.createElement('canvas');
-          c.width = 16; c.height = 16;
+          c.width = 24; c.height = 16;
           const g = c.getContext('2d');
-          g.drawImage(img, 0, 0, 16, 16);
-          const px = g.getImageData(0, 0, 16, 16).data;
+          // Crop top/bottom letterbox bars common on YouTube hq1/hq2/hq3 frames
+          const nw = img.naturalWidth || 480;
+          const nh = img.naturalHeight || 360;
+          const sy = Math.round(nh * 0.14);
+          const sh = Math.max(1, Math.round(nh * 0.72));
+          g.drawImage(img, 0, sy, nw, sh, 0, 0, 24, 16);
+          const px = g.getImageData(0, 0, 24, 16).data;
           const vib = [];
+          let sr = 0, sg = 0, sb = 0, sn = 0;
           for (let i = 0; i < px.length; i += 4) {
             const r = px[i], gr = px[i + 1], b = px[i + 2];
             const mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
             const sat = mx === 0 ? 0 : (mx - mn) / mx;
             const lum = (mx + mn) / 510;
-            if (lum > 0.14 && lum < 0.88 && sat > 0.18) vib.push({ r, g: gr, b, score: sat * (1 - Math.abs(lum - 0.52)) });
+            if (lum > 0.10 && lum < 0.90) {
+              sr += r; sg += gr; sb += b; sn++;
+            }
+            if (lum > 0.13 && lum < 0.88 && sat > 0.14) {
+              vib.push({ r, g: gr, b, score: sat * sat * (1.15 - Math.abs(lum - 0.50)) });
+            }
           }
           vib.sort((a, b) => b.score - a.score);
           const picked = [];
           for (const p of vib) {
-            if (picked.every((q) => Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b) > 58)) picked.push(p);
+            if (picked.every((q) => Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b) > 52)) picked.push(p);
             if (picked.length === 3) break;
+          }
+          if (!picked.length && sn > 0) {
+            const avg = rgbToHex(Math.round(sr / sn), Math.round(sg / sn), Math.round(sb / sn));
+            return resolve([avg, fallbackHex, '#56d6e5']);
           }
           if (!picked.length) return resolve(null);
           resolve([
             rgbToHex(picked[0].r, picked[0].g, picked[0].b),
             picked[1] ? rgbToHex(picked[1].r, picked[1].g, picked[1].b) : fallbackHex,
-            picked[2] ? rgbToHex(picked[2].r, picked[2].g, picked[2].b) : '#56d6e5',
+            picked[2] ? rgbToHex(picked[2].r, picked[2].g, picked[2].b) : lerpHex(rgbToHex(picked[0].r, picked[0].g, picked[0].b), fallbackHex, 0.5),
           ]);
         } catch { resolve(null); }
       };
@@ -8808,14 +8837,19 @@ if (inviteCode.length === 6) {
   async function ensureVideoFramePalettes(ytId, fallbackHex) {
     if (!/^[A-Za-z0-9_-]{11}$/.test(ytId || '')) return [];
     if (videoFrameCache.has(ytId)) return videoFrameCache.get(ytId);
-    const urls = [
-      `https://i.ytimg.com/vi/${ytId}/hq1.jpg`,
-      `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
-      `https://i.ytimg.com/vi/${ytId}/hq2.jpg`,
-      `https://i.ytimg.com/vi/${ytId}/hq3.jpg`,
+    const frameUrls = [
+      { frame: 'hqdefault.jpg', url: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` },
+      { frame: 'hq1.jpg', url: `https://i.ytimg.com/vi/${ytId}/hq1.jpg` },
+      { frame: 'hq2.jpg', url: `https://i.ytimg.com/vi/${ytId}/hq2.jpg` },
+      { frame: 'hq3.jpg', url: `https://i.ytimg.com/vi/${ytId}/hq3.jpg` },
     ];
-    const results = await Promise.all(urls.map((u) => sampleImgPalette(u, fallbackHex)));
-    const valid = results.filter(Boolean);
+    const results = await Promise.all(
+      frameUrls.map(async (entry) => ({
+        frame: entry.frame,
+        pal: await sampleImgPalette(entry.url, fallbackHex),
+      }))
+    );
+    const valid = results.filter((x) => Array.isArray(x.pal) && x.pal.length);
     if (valid.length) videoFrameCache.set(ytId, valid);
     return valid;
   }
@@ -8837,15 +8871,21 @@ if (inviteCode.length === 6) {
     } catch { /* ignore */ }
   }
 
+  let lastAppliedVideoHex = '';
   window._opalTickVideoColors = (pos, dur, nowMs) => {
     const t = state.currentTrack;
     const ytId = t?.youtubeId;
-    const inVideoVisual = Boolean(state.cinemaMode || (state.ytViewMode === 'video' && t?.source === 'youtube'));
+    const inVideoVisual = Boolean(
+      state.rgbMode && (state.cinemaMode || (state.ytViewMode === 'video' && t?.source === 'youtube'))
+    );
     document.body.classList.toggle('is-video-color-sync', inVideoVisual);
     if (!ytId || !/^[A-Za-z0-9_-]{11}$/.test(ytId)) return;
 
-    const applyLiveVideoPal = (pal, bucketIdx) => {
+    const applyLiveVideoPal = (pal, frameName) => {
       if (!pal || !pal.length) return;
+      const sig = `${ytId}|${pal[0]}|${pal[1] || ''}`;
+      if (sig === lastAppliedVideoHex && !frameName) return;
+      lastAppliedVideoHex = sig;
       applyArtPalette(pal);
       const r = document.documentElement.style;
       r.setProperty('--video-c1', pal[0]);
@@ -8854,40 +8894,48 @@ if (inviteCode.length === 6) {
       const metaTheme = $('meta-theme-color');
       if (metaTheme && inVideoVisual) metaTheme.setAttribute('content', pal[0]);
       const ambientBgCinema = $('cinema-ambient-bg');
-      const frameNames = ['hq1.jpg', 'hqdefault.jpg', 'hq2.jpg', 'hq3.jpg'];
-      if (state.cinemaMode && ambientBgCinema && state.gfxTier !== 'low') {
-        ambientBgCinema.src = `https://i.ytimg.com/vi/${ytId}/${frameNames[bucketIdx % frameNames.length]}`;
-      }
-      const dot = $('cinema-color-dot');
-      if (dot) {
-        dot.style.background = pal[0];
-        dot.style.boxShadow = `0 0 12px ${pal[0]}`;
+      if (state.cinemaMode && ambientBgCinema && state.gfxTier !== 'low' && frameName) {
+        const nextSrc = `https://i.ytimg.com/vi/${ytId}/${frameName}`;
+        if (ambientBgCinema.getAttribute('src') !== nextSrc) ambientBgCinema.src = nextSrc;
       }
     };
 
     if (ytId !== lastVideoIdLoaded) {
       lastVideoIdLoaded = ytId;
       lastVideoFrameBucket = -1;
-      ensureVideoFramePalettes(ytId, t.seedHex || '#56d6e5').then((pals) => {
-        if (lastVideoIdLoaded === ytId && pals?.length && (inVideoVisual || ((state.browserTheme === 'auto' || !state.browserTheme) && !state.manualThemeLock))) {
+      lastAppliedVideoHex = '';
+      ensureVideoFramePalettes(ytId, t.seedHex || '#56d6e5').then((entries) => {
+        if (lastVideoIdLoaded === ytId && entries?.length && (inVideoVisual || (state.rgbMode && (state.browserTheme === 'auto' || !state.browserTheme) && !state.manualThemeLock))) {
           lastVideoFrameBucket = 0;
-          applyLiveVideoPal(pals[0], 0);
+          applyLiveVideoPal(entries[0].pal, entries[0].frame);
         }
       });
       loadCinemaVideoSuggestions(t);
     }
-    if (nowMs - lastVideoColorTick < 1800) return;
+    if (nowMs - lastVideoColorTick < 1200) return;
     lastVideoColorTick = nowMs;
-    const pals = videoFrameCache.get(ytId);
-    if (!pals || !pals.length) return;
-    const frac = dur > 10 ? Math.max(0, Math.min(0.999, pos / dur)) : ((nowMs / 10000) % 1);
-    const bucket = Math.floor(frac * pals.length);
-    if (bucket === lastVideoFrameBucket) return;
-    lastVideoFrameBucket = bucket;
+    if (!state.rgbMode) return;
+    const entries = videoFrameCache.get(ytId);
+    if (!entries || !entries.length) return;
     const allowMorph = inVideoVisual || ((state.browserTheme === 'auto' || !state.browserTheme) && !state.manualThemeLock);
-    if (allowMorph && pals[bucket]) {
-      applyLiveVideoPal(pals[bucket], bucket);
-    }
+    if (!allowMorph) return;
+
+    // Smoothly blend UI colors across real sampled video frames as playback progresses (no pulsing/strobe)
+    const frac = dur > 10 ? Math.max(0, Math.min(0.9999, pos / dur)) : ((nowMs / 24000) % 1);
+    const scaled = frac * entries.length;
+    const idxA = Math.floor(scaled) % entries.length;
+    const idxB = (idxA + 1) % entries.length;
+    const blendT = entries.length > 1 ? (scaled - Math.floor(scaled)) : 0;
+    const palA = entries[idxA].pal;
+    const palB = entries[idxB].pal;
+    const blended = [
+      lerpHex(palA[0], palB[0], blendT),
+      lerpHex(palA[1] || palA[0], palB[1] || palB[0], blendT),
+      lerpHex(palA[2] || palA[0], palB[2] || palB[0], blendT),
+    ];
+    const frameChange = idxA !== lastVideoFrameBucket ? entries[idxA].frame : '';
+    lastVideoFrameBucket = idxA;
+    applyLiveVideoPal(blended, frameChange);
   };
 
   // Interactive pointer-reactive 3D tilt inside Video Cinema stage & Premium holo rings
@@ -8932,22 +8980,13 @@ if (inviteCode.length === 6) {
 })();
 
 // =====================================================================
-// v40: BPM-Synced Beat Pulse Lights + 1-Second 3D Playlist Art Cycler
+// v49: Calm Scene-Driven Playlist Art Cycler (No Live Pulse / No Strobe)
 // =====================================================================
 (function initOpalV40() {
-  // 1. Keep --beat-ms synced to active track BPM & pulse browser theme-color gently on video frame shifts
-  let lastBpm = 0;
-  window.setInterval(() => {
-    const bpm = Math.max(72, Math.min(160, Number(state.currentTrack?.bpm) || 116));
-    if (bpm !== lastBpm) {
-      lastBpm = bpm;
-      document.documentElement.style.setProperty('--beat-ms', `${Math.round(60000 / bpm)}ms`);
-    }
-    const pulseActive = Boolean(state.isPlaying && state.rgbMode && state.gfxTier !== 'low');
-    document.body.classList.toggle('is-beat-pulsing', pulseActive);
-  }, 500);
+  // Explicitly ensure no beat-pulsing class is ever active
+  document.body.classList.remove('is-beat-pulsing');
 
-  // 2. Silky preloaded viewport-only album-art crossfade on playlist cards (zero flash/jank)
+  // Silky preloaded viewport-only album-art crossfade on playlist cards (zero flash/jank)
   const preloadedCovers = new Set();
   let rotCursor = 0;
   window.setInterval(() => {

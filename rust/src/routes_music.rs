@@ -19,7 +19,10 @@ use crate::{
         map_itunes_album, map_itunes_rss_album, map_itunes_rss_entry, map_itunes_track,
         normalize_base_title, upgrade_itunes_art, urlencode, JUNK_TRACK_RE, YT_ID_RE,
     },
-    youtube::{fetch_youtube_mix_for_seed, innertube_search, map_yt_search_to_mix_track},
+    youtube::{
+        fetch_youtube_mix_for_seed, get_ytm_bridge_info, innertube_search,
+        map_yt_search_to_mix_track, run_ytm_bridge,
+    },
 };
 
 static ARTWORK_STRIP_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -40,14 +43,37 @@ static SAFE_NAME_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[^a-zA-Z0-9\-_ ]+").unwrap());
 
 pub async fn health() -> Json<Value> {
+    let ytm = get_ytm_bridge_info().await;
     Json(json!({
         "ok": true,
         "service": "opal-music",
         "runtime": "rust-axum",
         "ytSearchConfigured": true,
-        "ytAlgorithm": "youtube-innertube-radio",
+        "ytAlgorithm": if ytm.available { "ytmusicapi+innertube-radio" } else { "youtube-innertube-radio" },
+        "ytmusicapi": {
+            "available": ytm.available,
+            "version": if ytm.version.is_empty() { Value::Null } else { json!(ytm.version) },
+            "auth": ytm.auth
+        },
         "spotifyEmbedReady": true,
         "inSiteCatalog": true
+    }))
+}
+
+pub async fn ytm_status() -> Json<Value> {
+    let ytm = get_ytm_bridge_info().await;
+    Json(json!({
+        "ok": true,
+        "available": ytm.available,
+        "version": if ytm.version.is_empty() { Value::Null } else { json!(ytm.version) },
+        "auth": ytm.auth,
+        "docsUrl": "https://ytmusicapi.readthedocs.io/en/stable/",
+        "playbackEngine": "youtube-iframe-player",
+        "note": if ytm.available {
+            "ytmusicapi active for radio, lyrics fallback, and search enrichment; audio/video plays inside the YouTube IFrame Player."
+        } else {
+            "Pure Rust Innertube active. Install Python ytmusicapi locally (pip install ytmusicapi) to enable the ytmusicapi bridge."
+        }
     }))
 }
 
@@ -595,12 +621,15 @@ pub struct LyricsQuery {
     pub artist: Option<String>,
     pub album: Option<String>,
     pub duration: Option<String>,
+    #[serde(rename = "youtubeId")]
+    pub youtube_id: Option<String>,
 }
 
 pub async fn lyrics(State(state): State<AppState>, Query(params): Query<LyricsQuery>) -> Response {
     let raw_t = clean_text(params.title.as_deref().unwrap_or(""), 120);
     let raw_a = clean_text(params.artist.as_deref().unwrap_or(""), 100);
     let raw_alb = clean_text(params.album.as_deref().unwrap_or(""), 80);
+    let yt_id = clean_text(params.youtube_id.as_deref().unwrap_or(""), 24);
     let dur: u64 = params
         .duration
         .as_deref()
@@ -756,7 +785,7 @@ pub async fn lyrics(State(state): State<AppState>, Query(params): Query<LyricsQu
         Vec::new()
     };
 
-    let payload = if !lines.is_empty() || !plain_lines.is_empty() {
+    let mut payload = if !lines.is_empty() || !plain_lines.is_empty() {
         json!({
             "found": true,
             "synced": !lines.is_empty(),
@@ -768,6 +797,23 @@ pub async fn lyrics(State(state): State<AppState>, Query(params): Query<LyricsQu
     } else {
         json!({ "found": false, "synced": false, "lines": [], "plainLines": [] })
     };
+    if !payload.get("found").and_then(|v| v.as_bool()).unwrap_or(false) && YT_ID_RE.is_match(&yt_id) {
+        if let Some(yres) = run_ytm_bridge(&["lyrics", &yt_id], 7500).await {
+            if yres.get("found").and_then(|v| v.as_bool()).unwrap_or(false) {
+                let ylines = yres.get("lines").cloned().unwrap_or_else(|| json!([]));
+                let yplain = yres.get("plainLines").cloned().unwrap_or_else(|| json!([]));
+                let is_sync = yres.get("synced").and_then(|v| v.as_bool()).unwrap_or(false)
+                    && ylines.as_array().map(|a| !a.is_empty()).unwrap_or(false);
+                payload = json!({
+                    "found": true,
+                    "synced": is_sync,
+                    "lines": ylines,
+                    "plainLines": yplain,
+                    "source": "ytmusicapi"
+                });
+            }
+        }
+    }
     state.lyrics_cache.set(cache_key, payload.clone()).await;
     (
         [(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600"))],
@@ -840,12 +886,36 @@ pub async fn yt_search(State(state): State<AppState>, Query(params): Query<YtSea
         }
         return Json(hit).into_response();
     }
-    let results = innertube_search(&state, &q, max_results).await;
+    let mut results = innertube_search(&state, &q, max_results).await;
+    let mut source = "innertube";
+    if results.len() < 4 {
+        let lim_s = max_results.to_string();
+        if let Some(yres) = run_ytm_bridge(&["search", &q, &lim_s], 7500).await {
+            if let Some(arr) = yres.get("results").and_then(|v| v.as_array()) {
+                let mut seen: HashSet<String> = results
+                    .iter()
+                    .filter_map(|x| x.get("youtubeId").and_then(|v| v.as_str()).map(str::to_string))
+                    .collect();
+                let had_inner = !results.is_empty();
+                for it in arr {
+                    if let Some(id) = it.get("youtubeId").and_then(|v| v.as_str()) {
+                        if seen.insert(id.to_string()) {
+                            results.push(it.clone());
+                        }
+                    }
+                }
+                if results.len() > if had_inner { 1 } else { 0 } {
+                    source = if had_inner { "innertube+ytmusicapi" } else { "ytmusicapi" };
+                }
+                results.truncate(max_results);
+            }
+        }
+    }
     let payload = json!({
         "configured": true,
         "query": q,
         "results": results,
-        "source": "innertube",
+        "source": source,
         "cached": false
     });
     if !results.is_empty() {
@@ -929,8 +999,29 @@ pub async fn related(State(state): State<AppState>, Query(params): Query<Related
         ))
     };
 
-    let ((tracks, _), alb_json) = tokio::join!(
-        fetch_youtube_mix_for_seed(&state, &youtube_id, &title, &artist_query, &effective_genre, &exclude_key, 40),
+    let (mix_res, alb_json) = tokio::join!(
+        async {
+            if YT_ID_RE.is_match(&youtube_id) {
+                if let Some(yres) = run_ytm_bridge(&["radio", &youtube_id, "36"], 8500).await {
+                    if let Some(arr) = yres.get("tracks").and_then(|v| v.as_array()) {
+                        if arr.len() >= 6 {
+                            return (arr.clone(), "ytmusicapi-radio");
+                        }
+                    }
+                }
+            }
+            let (t, _) = fetch_youtube_mix_for_seed(
+                &state,
+                &youtube_id,
+                &title,
+                &artist_query,
+                &effective_genre,
+                &exclude_key,
+                40,
+            )
+            .await;
+            (t, "youtube-mix")
+        },
         async {
             if let Some(u) = alb_url {
                 fetch_json_timeout(&state.http, &u, 4500).await
@@ -939,6 +1030,7 @@ pub async fn related(State(state): State<AppState>, Query(params): Query<Related
             }
         }
     );
+    let (tracks, rel_source) = mix_res;
     let albums: Vec<Value> = alb_json
         .and_then(|v| v.get("results").and_then(|r| r.as_array()).cloned())
         .unwrap_or_default()
@@ -1005,7 +1097,7 @@ pub async fn related(State(state): State<AppState>, Query(params): Query<Related
     }
 
     let payload = json!({
-        "source": "youtube-mix",
+        "source": rel_source,
         "queryArtist": if artist_query.is_empty() { "YouTube Mix" } else { &artist_query },
         "queryGenre": effective_genre,
         "peers": peers,

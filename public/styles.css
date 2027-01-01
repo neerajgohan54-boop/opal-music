@@ -13372,29 +13372,6 @@ html[data-gfx='low'] .cinema-3d-stage {
   transition: box-shadow 1.1s ease, background 1.1s ease;
 }
 
-.cinema-color-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  font-size: 10px;
-  font-weight: 700;
-  color: rgba(246, 241, 231, 0.9);
-  margin-left: 6px;
-  white-space: nowrap;
-}
-.cinema-color-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--art-c1, #56d6e5);
-  box-shadow: 0 0 10px var(--art-c1, #56d6e5);
-  transition: background 0.9s ease, box-shadow 0.9s ease;
-}
-
 .cinema-sug-head {
   font-size: 11px;
   font-weight: 800;
@@ -13414,12 +13391,12 @@ html[data-gfx='low'] .cinema-3d-stage {
   perspective: 1100px;
 }
 .upnext-3d-inner {
-  border: 1px solid color-mix(in srgb, var(--art-c1, #56d6e5) 48%, rgba(255, 255, 255, 0.32)) !important;
+  border: 1px solid color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 48%, rgba(255, 255, 255, 0.32)) !important;
   box-shadow:
     0 28px 70px -18px rgba(0, 0, 0, 0.85),
-    0 0 42px -12px color-mix(in srgb, var(--art-c1, #56d6e5) 50%, transparent),
+    0 0 42px -12px color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 46%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
-  transition: border-color 0.9s ease, box-shadow 0.9s ease;
+  transition: border-color 1.2s ease, box-shadow 1.2s ease;
 }
 
 @media (max-width: 720px) {
@@ -13431,101 +13408,36 @@ html[data-gfx='low'] .cinema-3d-stage {
     width: auto;
     max-height: calc(100dvh - 150px);
   }
-  .cinema-color-live {
-    display: none;
-  }
   .opal-install-box {
     padding: 14px 14px !important;
   }
 }
 
 /* =====================================================================
-   v40: Live BPM Beat-Pulse Lights Matching Controls & Browser +
+   v49: Smooth Scene-Driven Video Colors (No Live Pulse / No Strobe)
         Unified Music/Video Dock Layout + True 3D Rotating Playlists
    ===================================================================== */
 
-:root {
-  --beat-ms: 520ms;
+body.is-video-color-sync:not(.cinema-mode) .rgb-beam.a,
+body.is-video-color-sync:not(.cinema-mode) .rgb-beam.b {
+  opacity: 0.42;
+  transition: background 1.4s ease, opacity 1s ease !important;
 }
 
-/* 1. GPU-Composited Beat Pulse Animation synced to song/video colors */
-@keyframes opalBeatEdgePulse {
-  0%, 100% {
-    opacity: 0.36;
-  }
-  22% {
-    opacity: 0.92;
-  }
-  65% {
-    opacity: 0.52;
-  }
+body.is-video-color-sync .cinema-ambient-edge {
+  background:
+    radial-gradient(ellipse 85% 42% at 50% 0%, color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 44%, transparent), transparent 68%),
+    radial-gradient(ellipse 85% 42% at 50% 100%, color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 40%, transparent), transparent 68%),
+    radial-gradient(ellipse 40% 90% at 0% 50%, color-mix(in srgb, var(--video-c3, var(--art-c3, #0ea5e9)) 30%, transparent), transparent 65%),
+    radial-gradient(ellipse 40% 90% at 100% 50%, color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 36%, transparent), transparent 65%) !important;
+  opacity: 0.72;
+  transition: background 1.4s ease, opacity 1s ease !important;
 }
 
-@keyframes opalBeatGlowRing {
-  0%, 100% {
-    box-shadow:
-      0 18px 46px -22px color-mix(in srgb, var(--art-c1, #56d6e5) 45%, rgba(0, 0, 0, 0.85)),
-      0 0 0 1px color-mix(in srgb, var(--art-c1, #56d6e5) 38%, rgba(255, 255, 255, 0.16)),
-      inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  }
-  20% {
-    box-shadow:
-      0 22px 68px -12px color-mix(in srgb, var(--art-c1, #56d6e5) 88%, transparent),
-      0 0 38px -6px color-mix(in srgb, var(--art-c2, #ff2bd6) 72%, transparent),
-      0 0 0 1.5px color-mix(in srgb, var(--art-c1, #56d6e5) 85%, #fff),
-      inset 0 1px 0 rgba(255, 255, 255, 0.42);
-  }
-}
-
-@keyframes opalBeatOrbScale {
-  0%, 100% { transform: scale(1); }
-  20% { transform: scale(1.09); }
-}
-
-@keyframes opalBeatBeam {
-  0%, 100% { opacity: 0.24; }
-  20% { opacity: 0.72; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  body.is-beat-pulsing:not(.cinema-mode) .rgb-beam.a,
-  body.is-beat-pulsing:not(.cinema-mode) .rgb-beam.b {
-    animation: opalBeatBeam var(--beat-ms, 520ms) ease-out infinite !important;
-  }
-
-  body.is-beat-pulsing .cinema-ambient-edge {
-    background:
-      radial-gradient(ellipse 85% 42% at 50% 0%, color-mix(in srgb, var(--art-c1, #56d6e5) 55%, transparent), transparent 68%),
-      radial-gradient(ellipse 85% 42% at 50% 100%, color-mix(in srgb, var(--art-c2, #ff2bd6) 50%, transparent), transparent 68%),
-      radial-gradient(ellipse 40% 90% at 0% 50%, color-mix(in srgb, var(--art-c3, #00ff9d) 36%, transparent), transparent 65%),
-      radial-gradient(ellipse 40% 90% at 100% 50%, color-mix(in srgb, var(--art-c1, #56d6e5) 42%, transparent), transparent 65%) !important;
-    animation: opalBeatEdgePulse var(--beat-ms, 520ms) ease-out infinite !important;
-  }
-
-  body.is-beat-pulsing .topbar,
-  body.is-beat-pulsing #hero-deck,
-  body.is-beat-pulsing .mini-player,
-  body.is-beat-pulsing .cinema-dock {
-    animation: opalBeatGlowRing var(--beat-ms, 520ms) ease-out infinite !important;
-  }
-
-  body.is-beat-pulsing .play-fab,
-  body.is-beat-pulsing .cinema-dock .play-orb,
-  body.is-beat-pulsing .cinema-color-dot {
-    animation: opalBeatOrbScale var(--beat-ms, 520ms) ease-out infinite !important;
-    background: linear-gradient(135deg, var(--art-c1, #56d6e5), var(--art-c2, #ff2bd6)) !important;
-    color: #061018 !important;
-  }
-
-  body.is-beat-pulsing .cinema-3d-ring,
-  body.is-beat-pulsing .holo-ring {
-    border-color: color-mix(in srgb, var(--art-c1, #56d6e5) 75%, #fff) !important;
-  }
-
-  body.is-beat-pulsing .cinema-3d-grid,
-  body.is-beat-pulsing .holo-horizon-grid {
-    animation: holoGridFlow 6s linear infinite, opalBeatEdgePulse var(--beat-ms, 520ms) ease-out infinite !important;
-  }
+body.is-video-color-sync .cinema-3d-ring,
+body.is-video-color-sync .holo-ring {
+  border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 56%, rgba(255, 255, 255, 0.22)) !important;
+  transition: border-color 1.4s ease, box-shadow 1.4s ease !important;
 }
 
 /* 2. Unified Video Cinema + Music Controls Layout */
@@ -14102,14 +14014,13 @@ html:not([data-gfx='low']) .cinema-dock {
   will-change: auto;
 }
 
-/* Replace heavy box-shadow repaint keyframe (opalBeatGlowRing) with zero-paint border/aura glow */
-body.is-beat-pulsing .topbar,
-body.is-beat-pulsing #hero-deck,
-body.is-beat-pulsing .mini-player,
-body.is-beat-pulsing .cinema-dock {
-  animation: none !important;
-  border-color: color-mix(in srgb, var(--art-c1, #56d6e5) 58%, rgba(255, 255, 255, 0.22)) !important;
-  transition: border-color 0.45s ease !important;
+/* Smooth video-color border transitions (zero pulsing strobe) */
+body.is-video-color-sync .topbar,
+body.is-video-color-sync #hero-deck,
+body.is-video-color-sync .mini-player,
+body.is-video-color-sync .cinema-dock {
+  border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 54%, rgba(255, 255, 255, 0.2)) !important;
+  transition: border-color 1.2s ease, background-color 1.2s ease !important;
 }
 
 /* Pause heavy 3D decorative ambient layers outside Full mode & on compact screens */
@@ -14589,47 +14500,101 @@ html[data-surface='flat'] .rec-card {
   border: 1px solid var(--glass-border) !important;
 }
 
-/* 5. Full Video Mode & Inline Video Mode — WHOLE PAGE Live Color Match */
+/* 5. Full Video Mode & Inline Video Mode — WHOLE PAGE Smooth Video Scene Color Match (no pulsing) */
 body.is-video-color-sync,
 body.cinema-mode {
   background:
-    radial-gradient(ellipse 95% 65% at 20% 0%, color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 42%, transparent), transparent 64%),
-    radial-gradient(ellipse 90% 65% at 85% 25%, color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 38%, transparent), transparent 64%),
-    radial-gradient(ellipse 95% 55% at 50% 100%, color-mix(in srgb, var(--video-c3, var(--art-c3, #0ea5e9)) 34%, transparent), transparent 64%),
-    #07090f !important;
-  transition: background 1.2s ease !important;
+    radial-gradient(ellipse 98% 68% at 18% 0%, color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 46%, transparent), transparent 64%),
+    radial-gradient(ellipse 92% 68% at 84% 24%, color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 42%, transparent), transparent 64%),
+    radial-gradient(ellipse 96% 58% at 50% 100%, color-mix(in srgb, var(--video-c3, var(--art-c3, #0ea5e9)) 36%, transparent), transparent 64%),
+    #06090f !important;
+  transition: background 1.4s ease !important;
+}
+html[data-theme='light'] body.is-video-color-sync:not(.cinema-mode) {
+  background:
+    radial-gradient(ellipse 96% 62% at 18% 0%, color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 26%, transparent), transparent 64%),
+    radial-gradient(ellipse 90% 62% at 84% 24%, color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 22%, transparent), transparent 64%),
+    #f1f5f9 !important;
 }
 body.is-video-color-sync .topbar.glass-panel,
 body.is-video-color-sync #hero-deck.glass-panel,
 body.is-video-color-sync .side-column.glass-panel,
-body.is-video-color-sync .mini-player.glass-panel {
+body.is-video-color-sync .mini-player.glass-panel,
+body.is-video-color-sync .nav-rail.glass-panel {
   border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 52%, rgba(255, 255, 255, 0.18)) !important;
-  background-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 14%, rgba(9, 12, 18, 0.82)) !important;
-  transition: border-color 1s ease, background-color 1s ease !important;
+  background-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 18%, rgba(8, 12, 20, 0.80)) !important;
+  transition: border-color 1.25s ease, background-color 1.25s ease !important;
+}
+html[data-theme='light'] body.is-video-color-sync .topbar.glass-panel,
+html[data-theme='light'] body.is-video-color-sync #hero-deck.glass-panel,
+html[data-theme='light'] body.is-video-color-sync .side-column.glass-panel,
+html[data-theme='light'] body.is-video-color-sync .mini-player.glass-panel,
+html[data-theme='light'] body.is-video-color-sync .nav-rail.glass-panel {
+  border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #0ea5e9)) 42%, rgba(15, 23, 42, 0.14)) !important;
+  background-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #0ea5e9)) 12%, rgba(255, 255, 255, 0.88)) !important;
+}
+body.is-video-color-sync .nav-tab.active,
+body.is-video-color-sync .side-tab.active,
+body.is-video-color-sync .viz-pill.active,
+body.is-video-color-sync .stage-mode-pill.active,
+body.is-video-color-sync .mode-tab.active {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 88%, #ffffff 8%), color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 82%, #000000 6%)) !important;
+  color: #06090f !important;
+  border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 70%, rgba(255, 255, 255, 0.3)) !important;
+  transition: background 1.2s ease, border-color 1.2s ease !important;
+}
+body.is-video-color-sync .yt-search-form,
+body.is-video-color-sync #topbar-now-playing {
+  border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 46%, rgba(255, 255, 255, 0.18)) !important;
+  background-color: color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 12%, rgba(10, 14, 24, 0.56)) !important;
+  transition: border-color 1.2s ease, background-color 1.2s ease !important;
+}
+html[data-theme='light'] body.is-video-color-sync .yt-search-form,
+html[data-theme='light'] body.is-video-color-sync #topbar-now-playing {
+  background-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #0ea5e9)) 10%, rgba(255, 255, 255, 0.85)) !important;
+  border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #0ea5e9)) 36%, rgba(15, 23, 42, 0.14)) !important;
+}
+body.is-video-color-sync .scrubber-fill,
+body.is-video-color-sync .mini-progress-fill,
+body.is-video-color-sync .progress-fill {
+  background: linear-gradient(90deg, var(--video-c1, var(--art-c1, #56d6e5)), var(--video-c2, var(--art-c2, #ec4899))) !important;
+  transition: background 1.2s ease !important;
 }
 body.cinema-mode .cinema-ambient-aura {
   background:
-    radial-gradient(ellipse 85% 65% at 22% 18%, color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 52%, transparent), transparent 65%),
-    radial-gradient(ellipse 85% 65% at 82% 72%, color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 48%, transparent), transparent 65%),
-    radial-gradient(ellipse 65% 55% at 50% 50%, color-mix(in srgb, var(--video-c3, var(--art-c3, #0ea5e9)) 32%, transparent), transparent 72%) !important;
-  transition: background 1.1s ease !important;
+    radial-gradient(ellipse 88% 68% at 22% 18%, color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 56%, transparent), transparent 65%),
+    radial-gradient(ellipse 88% 68% at 82% 72%, color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 50%, transparent), transparent 65%),
+    radial-gradient(ellipse 68% 58% at 50% 50%, color-mix(in srgb, var(--video-c3, var(--art-c3, #0ea5e9)) 34%, transparent), transparent 72%) !important;
+  transition: background 1.3s ease !important;
 }
 body.cinema-mode .cinema-ambient-bg {
-  opacity: 0.42 !important;
-  filter: blur(20px) saturate(1.65) !important;
+  opacity: 0.44 !important;
+  filter: blur(20px) saturate(1.7) !important;
+  transition: opacity 0.9s ease, filter 0.9s ease !important;
 }
 body.cinema-mode .cinema-dock,
 body.cinema-mode .cinema-now-pill,
 body.cinema-mode .cinema-drawer,
-body.cinema-mode .atv-btn {
+body.cinema-mode .atv-btn:not(.cinema-back-btn):not(.play-orb) {
   border-color: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 56%, rgba(255, 255, 255, 0.24)) !important;
   background: color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 22%, rgba(9, 12, 20, 0.78)) !important;
-  transition: background 1s ease, border-color 1s ease !important;
+  transition: background 1.2s ease, border-color 1.2s ease !important;
+}
+body.cinema-mode .cinema-back-btn {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--video-c1, var(--art-c1, #56d6e5)) 88%, #ffffff),
+    color-mix(in srgb, var(--video-c2, var(--art-c2, #ec4899)) 68%, #ffffff)
+  ) !important;
+  color: #061018 !important;
+  transition: background 1.2s ease, border-color 1.2s ease !important;
 }
 body.cinema-mode .cinema-dock .play-orb,
-body.is-video-color-sync .play-morph-btn {
+body.is-video-color-sync .play-morph-btn,
+body.is-video-color-sync .play-fab {
   background: linear-gradient(135deg, var(--video-c1, var(--art-c1, #56d6e5)), var(--video-c2, var(--art-c2, #ec4899))) !important;
   color: #06090f !important;
+  transition: background 1.2s ease !important;
 }
 body.cinema-mode .cinema-progress-fill,
 body.cinema-mode .cinema-scrubber::-webkit-slider-thumb {

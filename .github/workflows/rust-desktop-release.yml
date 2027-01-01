@@ -94,6 +94,7 @@ jobs:
           chmod 0755 "$STAGE_TAR/opal-music"
           cp -r public "$STAGE_TAR/public"
           rm -rf "$STAGE_TAR/public/downloads"
+          mkdir -p "$STAGE_TAR/scripts" && cp scripts/ytm_bridge.py "$STAGE_TAR/scripts/ytm_bridge.py" && chmod 0755 "$STAGE_TAR/scripts/ytm_bridge.py"
           cp rust/README.md "$STAGE_TAR/README.md"
           cat > "$STAGE_TAR/run-opal.sh" <<'EOF'
           #!/usr/bin/env bash
@@ -109,9 +110,11 @@ jobs:
 
           # Debian/Ubuntu/Mint/Pop!_OS .deb
           DEB="stage-deb"
-          mkdir -p "$DEB/DEBIAN" "$DEB/opt/opal-music" "$DEB/usr/bin" "$DEB/usr/share/applications" "$DEB/usr/share/pixmaps"
+          mkdir -p "$DEB/DEBIAN" "$DEB/opt/opal-music/scripts" "$DEB/usr/bin" "$DEB/usr/share/applications" "$DEB/usr/share/pixmaps"
           cp "$BIN" "$DEB/opt/opal-music/opal-music"
           chmod 0755 "$DEB/opt/opal-music/opal-music"
+          cp scripts/ytm_bridge.py "$DEB/opt/opal-music/scripts/ytm_bridge.py"
+          chmod 0755 "$DEB/opt/opal-music/scripts/ytm_bridge.py"
           cp -r public "$DEB/opt/opal-music/public"
           rm -rf "$DEB/opt/opal-music/public/downloads"
           cp public/assets/ocean-glass.jpg "$DEB/usr/share/pixmaps/opal-music.jpg"
@@ -162,8 +165,9 @@ jobs:
           $ver = if ($env:GITHUB_REF_NAME) { $env:GITHUB_REF_NAME.TrimStart('v') } else { '1.0.0' }
           if (-not ($ver -match '^\d+\.\d+')) { $ver = '1.0.0' }
           $stage = "stage-win/opal-music-$ver-windows-x86_64"
-          New-Item -ItemType Directory -Force -Path $stage, "out" | Out-Null
+          New-Item -ItemType Directory -Force -Path $stage, "$stage/scripts", "out" | Out-Null
           Copy-Item "rust/target/${{ matrix.target }}/release/opal-music.exe" "$stage/opal-music.exe"
+          Copy-Item "scripts/ytm_bridge.py" "$stage/scripts/ytm_bridge.py"
           Copy-Item -Recurse "public" "$stage/public"
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$stage/public/downloads"
           Copy-Item "rust/README.md" "$stage/README.md"
@@ -186,9 +190,11 @@ jobs:
           BIN="rust/target/${{ matrix.target }}/release/opal-music"
           STAGE="stage-mac/opal-music-${VER}-${ARCH_NAME}"
           APP="$STAGE/Opal Music.app/Contents"
-          mkdir -p out "$APP/MacOS" "$APP/Resources"
+          mkdir -p out "$STAGE/scripts" "$APP/MacOS" "$APP/Resources"
           cp "$BIN" "$STAGE/opal-music"
           chmod 0755 "$STAGE/opal-music"
+          cp scripts/ytm_bridge.py "$STAGE/scripts/ytm_bridge.py"
+          chmod 0755 "$STAGE/scripts/ytm_bridge.py"
           cp -r public "$STAGE/public"
           rm -rf "$STAGE/public/downloads"
           cp rust/README.md "$STAGE/README.md"

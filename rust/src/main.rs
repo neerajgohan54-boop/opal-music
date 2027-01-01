@@ -159,6 +159,7 @@ async fn main() {
 
     let app = Router::new()
         .route("/api/health", get(routes_music::health))
+        .route("/api/ytm-status", get(routes_music::ytm_status))
         .route("/api/trending", get(routes_music::trending))
         .route("/api/music-search", get(routes_music::music_search))
         .route("/api/album-tracks", get(routes_music::album_tracks))
