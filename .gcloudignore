@@ -3,6 +3,7 @@
 .next/cache/
 node_modules/.cache/
 .cache/
+/target/
 .turbo/
 coverage/
 *.map

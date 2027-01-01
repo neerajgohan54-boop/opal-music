@@ -1,43 +1,41 @@
-// Minimal offline-safe Service Worker enabling standalone PWA install on Mac, Windows, Linux, iOS & Android.
-const CACHE_NAME = 'opal-shell-v1';
+// Minimal service-worker shell for the Rust/Wasm PWA. Application logic is in
+// rust/web/src/lib.rs; this worker only caches static browser assets.
+const CACHE_NAME = 'opal-shell-rust-v2';
 const SHELL_ASSETS = [
   '/',
   '/styles.css',
-  '/app.bundle.js',
+  '/fonts.css',
+  '/assets/fonts/plus-jakarta-sans-latin-400-normal.woff2',
+  '/assets/fonts/plus-jakarta-sans-latin-500-normal.woff2',
+  '/assets/fonts/plus-jakarta-sans-latin-600-normal.woff2',
+  '/assets/fonts/plus-jakarta-sans-latin-700-normal.woff2',
+  '/assets/fonts/plus-jakarta-sans-latin-800-normal.woff2',
+  '/assets/fonts/jetbrains-mono-latin-500-normal.woff2',
+  '/assets/fonts/jetbrains-mono-latin-600-normal.woff2',
+  '/assets/fonts/jetbrains-mono-latin-700-normal.woff2',
+  '/assets/fonts/material-symbols-rounded.woff2',
+  '/opal-web.js',
+  '/opal-web.wasm',
+  '/catalog.json',
   '/manifest.webmanifest',
   '/assets/ocean-glass.jpg',
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_ASSETS).catch(() => {})).then(() => self.skipWaiting()));
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.ok && SHELL_ASSETS.includes(url.pathname)) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match('/')))
-  );
+  event.respondWith(fetch(request).then(response => {
+    if (response && response.ok && SHELL_ASSETS.includes(url.pathname)) {
+      const clone = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, clone)).catch(() => {});
+    }
+    return response;
+  }).catch(() => caches.match(request).then(hit => hit || caches.match('/'))));
 });

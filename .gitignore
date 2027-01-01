@@ -1,11 +1,11 @@
 node_modules/
+/target/
 .env
 .env.*
 *.log
 .DS_Store
 src/yt-client-config.json
 firebase-applet-config.json
-public/app.bundle.js
 .android/
 .cache/
 .config/

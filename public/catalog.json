@@ -1,0 +1,1488 @@
+{
+  "tracks": [
+    {
+      "id": "yt-M6EbosvNCng",
+      "trackKey": "yt-M6EbosvNCng",
+      "source": "youtube",
+      "youtubeId": "M6EbosvNCng",
+      "title": "Cold Wind Blows",
+      "artist": "Eminem",
+      "album": "Recovery",
+      "genre": "Hip-Hop",
+      "cover": "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg",
+      "ytThumb": "https://is1-ssl.mzstatic.com/image/thumb/Music128/v4/95/a4/2c/95a42c0d-f3c8-c70d-3e3a-93cfa4a516d4/00602527394558.rgb.jpg/1200x1200bb.jpg",
+      "preserveAlbumArt": true,
+      "isTopic": true,
+      "isOriginalOfficial": true,
+      "isAudioTrack": true,
+      "isLive": false,
+      "duration": 304,
+      "bpm": 92,
+      "seedHex": "#0F766E"
+    },
+    {
+      "id": "studio-tidal",
+      "trackKey": "studio-tidal",
+      "source": "studio",
+      "genre": "Lo-Fi",
+      "title": "Tidal Glass",
+      "artist": "Opal Studio Session",
+      "album": "Refraction Vol. I",
+      "cover": "/assets/ocean-glass.jpg",
+      "duration": 96,
+      "bpm": 84,
+      "mood": "Calm",
+      "seedHex": "#00838F",
+      "palette": {
+        "light": {
+          "primary": "#006972",
+          "primaryContainer": "#9EEFFD",
+          "secondary": "#4A6367",
+          "tertiary": "#8D5618",
+          "accentA": "#00A3B5",
+          "accentB": "#4DD0E1",
+          "accentC": "#F6C987"
+        },
+        "dark": {
+          "primary": "#56D6E5",
+          "primaryContainer": "#004F56",
+          "secondary": "#B1CBD0",
+          "tertiary": "#F6BF7D",
+          "accentA": "#008C9E",
+          "accentB": "#2CB9C8",
+          "accentC": "#E7B16C"
+        }
+      },
+      "chords": [
+        [
+          293.66,
+          369.99,
+          440,
+          554.37,
+          659.25
+        ],
+        [
+          246.94,
+          293.66,
+          369.99,
+          440,
+          554.37
+        ],
+        [
+          196,
+          246.94,
+          293.66,
+          369.99,
+          440
+        ],
+        [
+          220,
+          293.66,
+          369.99,
+          392,
+          493.88
+        ]
+      ],
+      "bass": [
+        73.42,
+        61.74,
+        49,
+        55
+      ],
+      "lead": [
+        554.37,
+        659.25,
+        587.33,
+        440,
+        493.88,
+        554.37,
+        659.25,
+        739.99
+      ]
+    },
+    {
+      "id": "studio-amber",
+      "trackKey": "studio-amber",
+      "source": "studio",
+      "genre": "Lo-Fi",
+      "title": "Amber Drift",
+      "artist": "Opal Studio Session",
+      "album": "Warm Light",
+      "cover": "/assets/solar-amber.jpg",
+      "duration": 88,
+      "bpm": 92,
+      "mood": "Warm",
+      "seedHex": "#B85C27",
+      "palette": {
+        "light": {
+          "primary": "#9A4616",
+          "primaryContainer": "#FFDBCB",
+          "secondary": "#77574A",
+          "tertiary": "#6A5E2F",
+          "accentA": "#D97736",
+          "accentB": "#F2A572",
+          "accentC": "#F4CE89"
+        },
+        "dark": {
+          "primary": "#FFB590",
+          "primaryContainer": "#7B2F00",
+          "secondary": "#E6BEB0",
+          "tertiary": "#D7C68E",
+          "accentA": "#C76528",
+          "accentB": "#E2915E",
+          "accentC": "#DFB66C"
+        }
+      },
+      "chords": [
+        [
+          174.61,
+          220,
+          261.63,
+          329.63,
+          392
+        ],
+        [
+          146.83,
+          220,
+          261.63,
+          329.63,
+          349.23
+        ],
+        [
+          233.08,
+          293.66,
+          349.23,
+          440,
+          523.25
+        ],
+        [
+          261.63,
+          329.63,
+          392,
+          466.16,
+          587.33
+        ]
+      ],
+      "bass": [
+        87.31,
+        73.42,
+        58.27,
+        65.41
+      ],
+      "lead": [
+        523.25,
+        440,
+        392,
+        523.25,
+        587.33,
+        523.25,
+        440,
+        349.23
+      ]
+    },
+    {
+      "id": "studio-basalt",
+      "trackKey": "studio-basalt",
+      "source": "studio",
+      "genre": "Electronic",
+      "title": "Basalt Prism",
+      "artist": "Opal Studio Session",
+      "album": "Nocturne Glass",
+      "cover": "/assets/midnight-jade.jpg",
+      "duration": 84,
+      "bpm": 100,
+      "mood": "Focus",
+      "seedHex": "#0F766E",
+      "palette": {
+        "light": {
+          "primary": "#006A61",
+          "primaryContainer": "#74F7E6",
+          "secondary": "#4A635F",
+          "tertiary": "#3F637A",
+          "accentA": "#0FA396",
+          "accentB": "#51D8C7",
+          "accentC": "#79BCE0"
+        },
+        "dark": {
+          "primary": "#53DBCA",
+          "primaryContainer": "#005049",
+          "secondary": "#B0CCC6",
+          "tertiary": "#A7CBE5",
+          "accentA": "#0D8F84",
+          "accentB": "#36C2B0",
+          "accentC": "#5FA2C9"
+        }
+      },
+      "chords": [
+        [
+          164.81,
+          196,
+          246.94,
+          293.66,
+          369.99
+        ],
+        [
+          196,
+          246.94,
+          293.66,
+          329.63,
+          392
+        ],
+        [
+          220,
+          261.63,
+          329.63,
+          392,
+          493.88
+        ],
+        [
+          246.94,
+          293.66,
+          369.99,
+          440,
+          493.88
+        ]
+      ],
+      "bass": [
+        82.41,
+        65.41,
+        55,
+        61.74
+      ],
+      "lead": [
+        392,
+        493.88,
+        587.33,
+        659.25,
+        587.33,
+        493.88,
+        440,
+        392
+      ]
+    },
+    {
+      "id": "studio-rose",
+      "trackKey": "studio-rose",
+      "source": "studio",
+      "genre": "Ambient",
+      "title": "Rose Water",
+      "artist": "Opal Studio Session",
+      "album": "Quartz Horizon",
+      "cover": "/assets/rose-quartz.jpg",
+      "duration": 92,
+      "bpm": 76,
+      "mood": "Dreamy",
+      "seedHex": "#A64B63",
+      "palette": {
+        "light": {
+          "primary": "#984058",
+          "primaryContainer": "#FFD9E0",
+          "secondary": "#75565E",
+          "tertiary": "#835634",
+          "accentA": "#CC6A84",
+          "accentB": "#F2A3B6",
+          "accentC": "#F0CFA8"
+        },
+        "dark": {
+          "primary": "#FFB1C3",
+          "primaryContainer": "#7A2941",
+          "secondary": "#E4BDC5",
+          "tertiary": "#F0BC94",
+          "accentA": "#B95872",
+          "accentB": "#E290A5",
+          "accentC": "#DFB184"
+        }
+      },
+      "chords": [
+        [
+          155.56,
+          196,
+          233.08,
+          293.66,
+          349.23
+        ],
+        [
+          196,
+          233.08,
+          293.66,
+          311.13,
+          392
+        ],
+        [
+          207.65,
+          261.63,
+          311.13,
+          392,
+          466.16
+        ],
+        [
+          233.08,
+          293.66,
+          349.23,
+          415.3,
+          523.25
+        ]
+      ],
+      "bass": [
+        77.78,
+        65.41,
+        51.91,
+        58.27
+      ],
+      "lead": [
+        466.16,
+        523.25,
+        587.33,
+        622.25,
+        587.33,
+        466.16,
+        392,
+        415.3
+      ]
+    },
+    {
+      "id": "studio-sage",
+      "trackKey": "studio-sage",
+      "source": "studio",
+      "genre": "Ambient",
+      "title": "Eucalyptus Dew",
+      "artist": "Opal Studio Session",
+      "album": "Botanical Air",
+      "cover": "/assets/sage-mist.jpg",
+      "duration": 90,
+      "bpm": 80,
+      "mood": "Organic",
+      "seedHex": "#3F6F58",
+      "palette": {
+        "light": {
+          "primary": "#2D6A4F",
+          "primaryContainer": "#B1F1CE",
+          "secondary": "#4E6357",
+          "tertiary": "#7A6136",
+          "accentA": "#4E9472",
+          "accentB": "#89C8A6",
+          "accentC": "#DEC793"
+        },
+        "dark": {
+          "primary": "#95D5B2",
+          "primaryContainer": "#115138",
+          "secondary": "#B4CCB9",
+          "tertiary": "#E9CB97",
+          "accentA": "#3D8462",
+          "accentB": "#73B492",
+          "accentC": "#C8B07C"
+        }
+      },
+      "chords": [
+        [
+          130.81,
+          164.81,
+          196,
+          246.94,
+          293.66
+        ],
+        [
+          220,
+          261.63,
+          329.63,
+          392,
+          493.88
+        ],
+        [
+          174.61,
+          220,
+          261.63,
+          329.63,
+          392
+        ],
+        [
+          196,
+          246.94,
+          293.66,
+          349.23,
+          440
+        ]
+      ],
+      "bass": [
+        65.41,
+        55,
+        43.65,
+        49
+      ],
+      "lead": [
+        392,
+        440,
+        493.88,
+        523.25,
+        493.88,
+        440,
+        392,
+        329.63
+      ]
+    },
+    {
+      "id": "yt-jfKfPfyJRdk",
+      "trackKey": "yt-jfKfPfyJRdk",
+      "source": "youtube",
+      "youtubeId": "jfKfPfyJRdk",
+      "title": "lofi hip hop radio — beats to relax/study to",
+      "artist": "Lofi Girl",
+      "album": "YouTube Live Radio",
+      "genre": "Lo-Fi",
+      "cover": "/assets/ocean-glass.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg",
+      "duration": 0,
+      "isLive": true,
+      "bpm": 82,
+      "mood": "Lo-Fi",
+      "seedHex": "#00838F"
+    },
+    {
+      "id": "yt-7NOSDKb0HlU",
+      "trackKey": "yt-7NOSDKb0HlU",
+      "source": "youtube",
+      "youtubeId": "7NOSDKb0HlU",
+      "title": "lofi hip hop radio — beats to study/relax to",
+      "artist": "Chillhop Music",
+      "album": "YouTube Live Radio",
+      "genre": "Lo-Fi",
+      "cover": "/assets/solar-amber.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/7NOSDKb0HlU/hqdefault.jpg",
+      "duration": 0,
+      "isLive": true,
+      "bpm": 88,
+      "mood": "Lo-Fi",
+      "seedHex": "#B85C27"
+    },
+    {
+      "id": "yt-lTRiuFIWV54",
+      "trackKey": "yt-lTRiuFIWV54",
+      "source": "youtube",
+      "youtubeId": "lTRiuFIWV54",
+      "title": "1 A.M Study Session — lofi hip hop mix",
+      "artist": "Lofi Girl",
+      "album": "YouTube · Lo-Fi",
+      "genre": "Lo-Fi",
+      "cover": "/assets/rose-quartz.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/lTRiuFIWV54/hqdefault.jpg",
+      "duration": 3678,
+      "isLive": false,
+      "bpm": 78,
+      "mood": "Lo-Fi",
+      "seedHex": "#A64B63"
+    },
+    {
+      "id": "yt-K25xd9M5e8I",
+      "trackKey": "yt-K25xd9M5e8I",
+      "source": "youtube",
+      "youtubeId": "K25xd9M5e8I",
+      "title": "Bollywood Romantic Lofi Hits · Slowed & Reverb",
+      "artist": "Hindi Lofi Jukebox",
+      "album": "YouTube · Hindi",
+      "genre": "Hindi",
+      "cover": "/assets/rose-quartz.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/K25xd9M5e8I/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 74,
+      "mood": "Hindi",
+      "seedHex": "#A64B63"
+    },
+    {
+      "id": "yt-D2fQJ9Dd08o",
+      "trackKey": "yt-D2fQJ9Dd08o",
+      "source": "youtube",
+      "youtubeId": "D2fQJ9Dd08o",
+      "title": "Hindi Film Music · Lofi Slowed & Reverb Jukebox",
+      "artist": "Bollywood Lo-Fi",
+      "album": "YouTube · Hindi",
+      "genre": "Hindi",
+      "cover": "/assets/solar-amber.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/D2fQJ9Dd08o/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 76,
+      "mood": "Hindi",
+      "seedHex": "#B85C27"
+    },
+    {
+      "id": "yt-w_Z_rxfRuc4",
+      "trackKey": "yt-w_Z_rxfRuc4",
+      "source": "youtube",
+      "youtubeId": "w_Z_rxfRuc4",
+      "title": "1 Hour of Pure Arijit Singh Lofi · Travel & Chill",
+      "artist": "Arijit Lofi Sessions",
+      "album": "YouTube · Hindi",
+      "genre": "Hindi",
+      "cover": "/assets/ocean-glass.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/w_Z_rxfRuc4/hqdefault.jpg",
+      "duration": 3600,
+      "isLive": false,
+      "bpm": 78,
+      "mood": "Hindi",
+      "seedHex": "#00838F"
+    },
+    {
+      "id": "yt-HBZbKLjZN-4",
+      "trackKey": "yt-HBZbKLjZN-4",
+      "source": "youtube",
+      "youtubeId": "HBZbKLjZN-4",
+      "title": "Best of Bollywood Hindi Lofi Slow & Reverb",
+      "artist": "Hindi Chill Beats",
+      "album": "YouTube · Hindi",
+      "genre": "Hindi",
+      "cover": "/assets/sage-mist.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/HBZbKLjZN-4/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 76,
+      "mood": "Hindi",
+      "seedHex": "#3F6F58"
+    },
+    {
+      "id": "yt-HNQs1gAEbs0",
+      "trackKey": "yt-HNQs1gAEbs0",
+      "source": "youtube",
+      "youtubeId": "HNQs1gAEbs0",
+      "title": "1 Hour Sad Hindi Lofi · Late Night Mix",
+      "artist": "Hindi Lofi Nights",
+      "album": "YouTube · Hindi",
+      "genre": "Hindi",
+      "cover": "/assets/midnight-jade.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/HNQs1gAEbs0/hqdefault.jpg",
+      "duration": 3600,
+      "isLive": false,
+      "bpm": 72,
+      "mood": "Hindi",
+      "seedHex": "#0F766E"
+    },
+    {
+      "id": "yt--mHCIcFsyjI",
+      "trackKey": "yt--mHCIcFsyjI",
+      "source": "youtube",
+      "youtubeId": "-mHCIcFsyjI",
+      "title": "Indie / Pop / Folk Compilation · New Discoveries",
+      "artist": "alexrainbirdMusic",
+      "album": "YouTube · Indie / Pop",
+      "genre": "Indie / Pop",
+      "cover": "/assets/sage-mist.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/-mHCIcFsyjI/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 98,
+      "mood": "Indie / Pop",
+      "seedHex": "#3F6F58"
+    },
+    {
+      "id": "yt-QiqXvxu9J5E",
+      "trackKey": "yt-QiqXvxu9J5E",
+      "source": "youtube",
+      "youtubeId": "QiqXvxu9J5E",
+      "title": "Best Indie Songs · 2.5-Hour Playlist",
+      "artist": "Indie Soundwaves",
+      "album": "YouTube · Indie / Pop",
+      "genre": "Indie / Pop",
+      "cover": "/assets/solar-amber.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/QiqXvxu9J5E/hqdefault.jpg",
+      "duration": 9000,
+      "isLive": false,
+      "bpm": 104,
+      "mood": "Indie / Pop",
+      "seedHex": "#B85C27"
+    },
+    {
+      "id": "yt-yZSZGzs6WkQ",
+      "trackKey": "yt-yZSZGzs6WkQ",
+      "source": "youtube",
+      "youtubeId": "yZSZGzs6WkQ",
+      "title": "Relax & Unwind · Best New Chill Pop Mix",
+      "artist": "Chill Pop Selects",
+      "album": "YouTube · Indie / Pop",
+      "genre": "Indie / Pop",
+      "cover": "/assets/ocean-glass.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/yZSZGzs6WkQ/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 96,
+      "mood": "Indie / Pop",
+      "seedHex": "#00838F"
+    },
+    {
+      "id": "yt-4MOvkBBz3ZM",
+      "trackKey": "yt-4MOvkBBz3ZM",
+      "source": "youtube",
+      "youtubeId": "4MOvkBBz3ZM",
+      "title": "Summer Mix · Feel Good Pop Hits",
+      "artist": "Feel Good Audio",
+      "album": "YouTube · Indie / Pop",
+      "genre": "Indie / Pop",
+      "cover": "/assets/rose-quartz.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/4MOvkBBz3ZM/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 112,
+      "mood": "Indie / Pop",
+      "seedHex": "#A64B63"
+    },
+    {
+      "id": "yt-hYtdZM7o0_0",
+      "trackKey": "yt-hYtdZM7o0_0",
+      "source": "youtube",
+      "youtubeId": "hYtdZM7o0_0",
+      "title": "Best K-Pop Lofi Playlist · Study & Chill",
+      "artist": "Dani.hz",
+      "album": "YouTube · K-Pop",
+      "genre": "K-Pop",
+      "cover": "/assets/rose-quartz.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/hYtdZM7o0_0/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 84,
+      "mood": "K-Pop",
+      "seedHex": "#A64B63"
+    },
+    {
+      "id": "yt-lsyjygwFe2k",
+      "trackKey": "yt-lsyjygwFe2k",
+      "source": "youtube",
+      "youtubeId": "lsyjygwFe2k",
+      "title": "K-Pop Cafe Music · Relax, Study & Work",
+      "artist": "Seoul Cafe Beats",
+      "album": "YouTube · K-Pop",
+      "genre": "K-Pop",
+      "cover": "/assets/solar-amber.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/lsyjygwFe2k/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 88,
+      "mood": "K-Pop",
+      "seedHex": "#B85C27"
+    },
+    {
+      "id": "yt-5Ghk5jVVLVs",
+      "trackKey": "yt-5Ghk5jVVLVs",
+      "source": "youtube",
+      "youtubeId": "5Ghk5jVVLVs",
+      "title": "1 Hour Rainy Best K-Pop Lofi Mix",
+      "artist": "Emma K-Lofi",
+      "album": "YouTube · K-Pop",
+      "genre": "K-Pop",
+      "cover": "/assets/ocean-glass.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/5Ghk5jVVLVs/hqdefault.jpg",
+      "duration": 3600,
+      "isLive": false,
+      "bpm": 80,
+      "mood": "K-Pop",
+      "seedHex": "#00838F"
+    },
+    {
+      "id": "yt-4xDzrJKXOOY",
+      "trackKey": "yt-4xDzrJKXOOY",
+      "source": "youtube",
+      "youtubeId": "4xDzrJKXOOY",
+      "title": "synthwave radio — beats to chill/game to",
+      "artist": "Lofi Girl",
+      "album": "YouTube Live Radio",
+      "genre": "Electronic",
+      "cover": "/assets/midnight-jade.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/4xDzrJKXOOY/hqdefault.jpg",
+      "duration": 0,
+      "isLive": true,
+      "bpm": 102,
+      "mood": "Electronic",
+      "seedHex": "#0F766E"
+    },
+    {
+      "id": "yt-EVdNpo8Aneo",
+      "trackKey": "yt-EVdNpo8Aneo",
+      "source": "youtube",
+      "youtubeId": "EVdNpo8Aneo",
+      "title": "NCS — Best of Chill Mix (Study & Relax)",
+      "artist": "NoCopyrightSounds",
+      "album": "YouTube · Electronic",
+      "genre": "Electronic",
+      "cover": "/assets/ocean-glass.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/EVdNpo8Aneo/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 108,
+      "mood": "Electronic",
+      "seedHex": "#00838F"
+    },
+    {
+      "id": "yt-yUXJjIvhZz8",
+      "trackKey": "yt-yUXJjIvhZz8",
+      "source": "youtube",
+      "youtubeId": "yUXJjIvhZz8",
+      "title": "NCS 10 Year Mix — 3 Hours Electronic",
+      "artist": "NoCopyrightSounds",
+      "album": "YouTube · Electronic",
+      "genre": "Electronic",
+      "cover": "/assets/midnight-jade.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/yUXJjIvhZz8/hqdefault.jpg",
+      "duration": 10800,
+      "isLive": false,
+      "bpm": 124,
+      "mood": "Electronic",
+      "seedHex": "#0F766E"
+    },
+    {
+      "id": "yt-zyXmsVwZqX4",
+      "trackKey": "yt-zyXmsVwZqX4",
+      "source": "youtube",
+      "youtubeId": "zyXmsVwZqX4",
+      "title": "Cartoon, Jéja — Why We Lose (feat. Coleman Trapp)",
+      "artist": "NoCopyrightSounds",
+      "album": "YouTube · Electronic",
+      "genre": "Electronic",
+      "cover": "/assets/solar-amber.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/zyXmsVwZqX4/hqdefault.jpg",
+      "duration": 213,
+      "isLive": false,
+      "bpm": 174,
+      "mood": "Electronic",
+      "seedHex": "#B85C27"
+    },
+    {
+      "id": "yt-6h-sEV6uNxo",
+      "trackKey": "yt-6h-sEV6uNxo",
+      "source": "youtube",
+      "youtubeId": "6h-sEV6uNxo",
+      "title": "Tropical Chillout Grooves · Waves & Lounge",
+      "artist": "Lounge Waves",
+      "album": "YouTube · House",
+      "genre": "House",
+      "cover": "/assets/ocean-glass.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/6h-sEV6uNxo/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 116,
+      "mood": "House",
+      "seedHex": "#00838F"
+    },
+    {
+      "id": "yt-QhMs-t7EhXY",
+      "trackKey": "yt-QhMs-t7EhXY",
+      "source": "youtube",
+      "youtubeId": "QhMs-t7EhXY",
+      "title": "Best Deep House Songs · Tropical House Journey",
+      "artist": "Inner Deep Radio",
+      "album": "YouTube · House",
+      "genre": "House",
+      "cover": "/assets/midnight-jade.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/QhMs-t7EhXY/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 120,
+      "mood": "House",
+      "seedHex": "#0F766E"
+    },
+    {
+      "id": "yt-wUEkfVap59A",
+      "trackKey": "yt-wUEkfVap59A",
+      "source": "youtube",
+      "youtubeId": "wUEkfVap59A",
+      "title": "Tropical House Radio 24/7 Live · Feel Good Vibes",
+      "artist": "Tropical House Radio",
+      "album": "YouTube Live Radio",
+      "genre": "House",
+      "cover": "/assets/sage-mist.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/wUEkfVap59A/hqdefault.jpg",
+      "duration": 0,
+      "isLive": true,
+      "bpm": 118,
+      "mood": "House",
+      "seedHex": "#3F6F58"
+    },
+    {
+      "id": "yt-BywDOO99Ia0",
+      "trackKey": "yt-BywDOO99Ia0",
+      "source": "youtube",
+      "youtubeId": "BywDOO99Ia0",
+      "title": "Coffee Shop Music · Relax Jazz Cafe Piano & Guitar",
+      "artist": "Cafe Music BGM",
+      "album": "YouTube · Jazz & Acoustic",
+      "genre": "Jazz & Acoustic",
+      "cover": "/assets/solar-amber.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/BywDOO99Ia0/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 86,
+      "mood": "Jazz & Acoustic",
+      "seedHex": "#B85C27"
+    },
+    {
+      "id": "yt-U3n31M81RpE",
+      "trackKey": "yt-U3n31M81RpE",
+      "source": "youtube",
+      "youtubeId": "U3n31M81RpE",
+      "title": "Smooth Jazz Saxophone · Cool Cafe Vibes",
+      "artist": "Saxophone Lounge",
+      "album": "YouTube · Jazz & Acoustic",
+      "genre": "Jazz & Acoustic",
+      "cover": "/assets/rose-quartz.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/U3n31M81RpE/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 82,
+      "mood": "Jazz & Acoustic",
+      "seedHex": "#A64B63"
+    },
+    {
+      "id": "yt-ScGiTgblIMo",
+      "trackKey": "yt-ScGiTgblIMo",
+      "source": "youtube",
+      "youtubeId": "ScGiTgblIMo",
+      "title": "Peaceful Acoustic Guitar · Coffee Shop Vibes",
+      "artist": "Acoustic Cafe",
+      "album": "YouTube · Jazz & Acoustic",
+      "genre": "Jazz & Acoustic",
+      "cover": "/assets/sage-mist.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/ScGiTgblIMo/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 78,
+      "mood": "Jazz & Acoustic",
+      "seedHex": "#3F6F58"
+    },
+    {
+      "id": "yt-4d-px7ukUdo",
+      "trackKey": "yt-4d-px7ukUdo",
+      "source": "youtube",
+      "youtubeId": "4d-px7ukUdo",
+      "title": "Positive Coffee Jazz & Relaxing Bossa Nova",
+      "artist": "Morning Cafe Jazz",
+      "album": "YouTube · Jazz & Acoustic",
+      "genre": "Jazz & Acoustic",
+      "cover": "/assets/solar-amber.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/4d-px7ukUdo/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 92,
+      "mood": "Jazz & Acoustic",
+      "seedHex": "#B85C27"
+    },
+    {
+      "id": "yt-tCZfPsujMfk",
+      "trackKey": "yt-tCZfPsujMfk",
+      "source": "youtube",
+      "youtubeId": "tCZfPsujMfk",
+      "title": "Peaceful Classical Piano — Debussy, Chopin, Liszt",
+      "artist": "HalidonMusic",
+      "album": "YouTube · Classical",
+      "genre": "Classical",
+      "cover": "/assets/sage-mist.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/tCZfPsujMfk/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 68,
+      "mood": "Classical",
+      "seedHex": "#3F6F58"
+    },
+    {
+      "id": "yt-eX2mQHQfEV4",
+      "trackKey": "yt-eX2mQHQfEV4",
+      "source": "youtube",
+      "youtubeId": "eX2mQHQfEV4",
+      "title": "Classical Piano — Mozart, Chopin, Beethoven",
+      "artist": "Classical Masterworks",
+      "album": "YouTube · Classical",
+      "genre": "Classical",
+      "cover": "/assets/ocean-glass.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/eX2mQHQfEV4/hqdefault.jpg",
+      "duration": 0,
+      "isLive": false,
+      "bpm": 72,
+      "mood": "Classical",
+      "seedHex": "#00838F"
+    },
+    {
+      "id": "yt-qYnA9wWFHLI",
+      "trackKey": "yt-qYnA9wWFHLI",
+      "source": "youtube",
+      "youtubeId": "qYnA9wWFHLI",
+      "title": "Marconi Union — Weightless (10 Hour Ambient)",
+      "artist": "Just Music",
+      "album": "YouTube · Ambient",
+      "genre": "Ambient",
+      "cover": "/assets/midnight-jade.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/qYnA9wWFHLI/hqdefault.jpg",
+      "duration": 36000,
+      "isLive": false,
+      "bpm": 60,
+      "mood": "Ambient",
+      "seedHex": "#0F766E"
+    },
+    {
+      "id": "yt-5O5-jJCNk_w",
+      "trackKey": "yt-5O5-jJCNk_w",
+      "source": "youtube",
+      "youtubeId": "5O5-jJCNk_w",
+      "title": "Space Ambient Music LIVE 24/7",
+      "artist": "Relaxation Ambient",
+      "album": "YouTube Live Radio",
+      "genre": "Ambient",
+      "cover": "/assets/ocean-glass.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/5O5-jJCNk_w/hqdefault.jpg",
+      "duration": 0,
+      "isLive": true,
+      "bpm": 62,
+      "mood": "Ambient",
+      "seedHex": "#00838F"
+    },
+    {
+      "id": "yt-iJjsf3LIvEE",
+      "trackKey": "yt-iJjsf3LIvEE",
+      "source": "youtube",
+      "youtubeId": "iJjsf3LIvEE",
+      "title": "Cosmic Radio LIVE 24/7 · Deep Sleep & Study",
+      "artist": "Cosmic Radio",
+      "album": "YouTube Live Radio",
+      "genre": "Ambient",
+      "cover": "/assets/rose-quartz.jpg",
+      "ytThumb": "https://i.ytimg.com/vi/iJjsf3LIvEE/hqdefault.jpg",
+      "duration": 0,
+      "isLive": true,
+      "bpm": 60,
+      "mood": "Ambient",
+      "seedHex": "#A64B63"
+    }
+  ],
+  "studioTracks": [
+    {
+      "id": "studio-tidal",
+      "trackKey": "studio-tidal",
+      "source": "studio",
+      "genre": "Lo-Fi",
+      "title": "Tidal Glass",
+      "artist": "Opal Studio Session",
+      "album": "Refraction Vol. I",
+      "cover": "/assets/ocean-glass.jpg",
+      "duration": 96,
+      "bpm": 84,
+      "mood": "Calm",
+      "seedHex": "#00838F",
+      "palette": {
+        "light": {
+          "primary": "#006972",
+          "primaryContainer": "#9EEFFD",
+          "secondary": "#4A6367",
+          "tertiary": "#8D5618",
+          "accentA": "#00A3B5",
+          "accentB": "#4DD0E1",
+          "accentC": "#F6C987"
+        },
+        "dark": {
+          "primary": "#56D6E5",
+          "primaryContainer": "#004F56",
+          "secondary": "#B1CBD0",
+          "tertiary": "#F6BF7D",
+          "accentA": "#008C9E",
+          "accentB": "#2CB9C8",
+          "accentC": "#E7B16C"
+        }
+      },
+      "chords": [
+        [
+          293.66,
+          369.99,
+          440,
+          554.37,
+          659.25
+        ],
+        [
+          246.94,
+          293.66,
+          369.99,
+          440,
+          554.37
+        ],
+        [
+          196,
+          246.94,
+          293.66,
+          369.99,
+          440
+        ],
+        [
+          220,
+          293.66,
+          369.99,
+          392,
+          493.88
+        ]
+      ],
+      "bass": [
+        73.42,
+        61.74,
+        49,
+        55
+      ],
+      "lead": [
+        554.37,
+        659.25,
+        587.33,
+        440,
+        493.88,
+        554.37,
+        659.25,
+        739.99
+      ]
+    },
+    {
+      "id": "studio-amber",
+      "trackKey": "studio-amber",
+      "source": "studio",
+      "genre": "Lo-Fi",
+      "title": "Amber Drift",
+      "artist": "Opal Studio Session",
+      "album": "Warm Light",
+      "cover": "/assets/solar-amber.jpg",
+      "duration": 88,
+      "bpm": 92,
+      "mood": "Warm",
+      "seedHex": "#B85C27",
+      "palette": {
+        "light": {
+          "primary": "#9A4616",
+          "primaryContainer": "#FFDBCB",
+          "secondary": "#77574A",
+          "tertiary": "#6A5E2F",
+          "accentA": "#D97736",
+          "accentB": "#F2A572",
+          "accentC": "#F4CE89"
+        },
+        "dark": {
+          "primary": "#FFB590",
+          "primaryContainer": "#7B2F00",
+          "secondary": "#E6BEB0",
+          "tertiary": "#D7C68E",
+          "accentA": "#C76528",
+          "accentB": "#E2915E",
+          "accentC": "#DFB66C"
+        }
+      },
+      "chords": [
+        [
+          174.61,
+          220,
+          261.63,
+          329.63,
+          392
+        ],
+        [
+          146.83,
+          220,
+          261.63,
+          329.63,
+          349.23
+        ],
+        [
+          233.08,
+          293.66,
+          349.23,
+          440,
+          523.25
+        ],
+        [
+          261.63,
+          329.63,
+          392,
+          466.16,
+          587.33
+        ]
+      ],
+      "bass": [
+        87.31,
+        73.42,
+        58.27,
+        65.41
+      ],
+      "lead": [
+        523.25,
+        440,
+        392,
+        523.25,
+        587.33,
+        523.25,
+        440,
+        349.23
+      ]
+    },
+    {
+      "id": "studio-basalt",
+      "trackKey": "studio-basalt",
+      "source": "studio",
+      "genre": "Electronic",
+      "title": "Basalt Prism",
+      "artist": "Opal Studio Session",
+      "album": "Nocturne Glass",
+      "cover": "/assets/midnight-jade.jpg",
+      "duration": 84,
+      "bpm": 100,
+      "mood": "Focus",
+      "seedHex": "#0F766E",
+      "palette": {
+        "light": {
+          "primary": "#006A61",
+          "primaryContainer": "#74F7E6",
+          "secondary": "#4A635F",
+          "tertiary": "#3F637A",
+          "accentA": "#0FA396",
+          "accentB": "#51D8C7",
+          "accentC": "#79BCE0"
+        },
+        "dark": {
+          "primary": "#53DBCA",
+          "primaryContainer": "#005049",
+          "secondary": "#B0CCC6",
+          "tertiary": "#A7CBE5",
+          "accentA": "#0D8F84",
+          "accentB": "#36C2B0",
+          "accentC": "#5FA2C9"
+        }
+      },
+      "chords": [
+        [
+          164.81,
+          196,
+          246.94,
+          293.66,
+          369.99
+        ],
+        [
+          196,
+          246.94,
+          293.66,
+          329.63,
+          392
+        ],
+        [
+          220,
+          261.63,
+          329.63,
+          392,
+          493.88
+        ],
+        [
+          246.94,
+          293.66,
+          369.99,
+          440,
+          493.88
+        ]
+      ],
+      "bass": [
+        82.41,
+        65.41,
+        55,
+        61.74
+      ],
+      "lead": [
+        392,
+        493.88,
+        587.33,
+        659.25,
+        587.33,
+        493.88,
+        440,
+        392
+      ]
+    },
+    {
+      "id": "studio-rose",
+      "trackKey": "studio-rose",
+      "source": "studio",
+      "genre": "Ambient",
+      "title": "Rose Water",
+      "artist": "Opal Studio Session",
+      "album": "Quartz Horizon",
+      "cover": "/assets/rose-quartz.jpg",
+      "duration": 92,
+      "bpm": 76,
+      "mood": "Dreamy",
+      "seedHex": "#A64B63",
+      "palette": {
+        "light": {
+          "primary": "#984058",
+          "primaryContainer": "#FFD9E0",
+          "secondary": "#75565E",
+          "tertiary": "#835634",
+          "accentA": "#CC6A84",
+          "accentB": "#F2A3B6",
+          "accentC": "#F0CFA8"
+        },
+        "dark": {
+          "primary": "#FFB1C3",
+          "primaryContainer": "#7A2941",
+          "secondary": "#E4BDC5",
+          "tertiary": "#F0BC94",
+          "accentA": "#B95872",
+          "accentB": "#E290A5",
+          "accentC": "#DFB184"
+        }
+      },
+      "chords": [
+        [
+          155.56,
+          196,
+          233.08,
+          293.66,
+          349.23
+        ],
+        [
+          196,
+          233.08,
+          293.66,
+          311.13,
+          392
+        ],
+        [
+          207.65,
+          261.63,
+          311.13,
+          392,
+          466.16
+        ],
+        [
+          233.08,
+          293.66,
+          349.23,
+          415.3,
+          523.25
+        ]
+      ],
+      "bass": [
+        77.78,
+        65.41,
+        51.91,
+        58.27
+      ],
+      "lead": [
+        466.16,
+        523.25,
+        587.33,
+        622.25,
+        587.33,
+        466.16,
+        392,
+        415.3
+      ]
+    },
+    {
+      "id": "studio-sage",
+      "trackKey": "studio-sage",
+      "source": "studio",
+      "genre": "Ambient",
+      "title": "Eucalyptus Dew",
+      "artist": "Opal Studio Session",
+      "album": "Botanical Air",
+      "cover": "/assets/sage-mist.jpg",
+      "duration": 90,
+      "bpm": 80,
+      "mood": "Organic",
+      "seedHex": "#3F6F58",
+      "palette": {
+        "light": {
+          "primary": "#2D6A4F",
+          "primaryContainer": "#B1F1CE",
+          "secondary": "#4E6357",
+          "tertiary": "#7A6136",
+          "accentA": "#4E9472",
+          "accentB": "#89C8A6",
+          "accentC": "#DEC793"
+        },
+        "dark": {
+          "primary": "#95D5B2",
+          "primaryContainer": "#115138",
+          "secondary": "#B4CCB9",
+          "tertiary": "#E9CB97",
+          "accentA": "#3D8462",
+          "accentB": "#73B492",
+          "accentC": "#C8B07C"
+        }
+      },
+      "chords": [
+        [
+          130.81,
+          164.81,
+          196,
+          246.94,
+          293.66
+        ],
+        [
+          220,
+          261.63,
+          329.63,
+          392,
+          493.88
+        ],
+        [
+          174.61,
+          220,
+          261.63,
+          329.63,
+          392
+        ],
+        [
+          196,
+          246.94,
+          293.66,
+          349.23,
+          440
+        ]
+      ],
+      "bass": [
+        65.41,
+        55,
+        43.65,
+        49
+      ],
+      "lead": [
+        392,
+        440,
+        493.88,
+        523.25,
+        493.88,
+        440,
+        392,
+        329.63
+      ]
+    }
+  ],
+  "themes": [
+    {
+      "name": "Ocean Glass",
+      "hex": "#00838F",
+      "palette": {
+        "light": {
+          "primary": "#006972",
+          "primaryContainer": "#9EEFFD",
+          "secondary": "#4A6367",
+          "tertiary": "#8D5618",
+          "accentA": "#00A3B5",
+          "accentB": "#4DD0E1",
+          "accentC": "#F6C987"
+        },
+        "dark": {
+          "primary": "#56D6E5",
+          "primaryContainer": "#004F56",
+          "secondary": "#B1CBD0",
+          "tertiary": "#F6BF7D",
+          "accentA": "#008C9E",
+          "accentB": "#2CB9C8",
+          "accentC": "#E7B16C"
+        }
+      }
+    },
+    {
+      "name": "Solar Amber",
+      "hex": "#B85C27",
+      "palette": {
+        "light": {
+          "primary": "#9A4616",
+          "primaryContainer": "#FFDBCB",
+          "secondary": "#77574A",
+          "tertiary": "#6A5E2F",
+          "accentA": "#D97736",
+          "accentB": "#F2A572",
+          "accentC": "#F4CE89"
+        },
+        "dark": {
+          "primary": "#FFB590",
+          "primaryContainer": "#7B2F00",
+          "secondary": "#E6BEB0",
+          "tertiary": "#D7C68E",
+          "accentA": "#C76528",
+          "accentB": "#E2915E",
+          "accentC": "#DFB66C"
+        }
+      }
+    },
+    {
+      "name": "Basalt Jade",
+      "hex": "#0F766E",
+      "palette": {
+        "light": {
+          "primary": "#006A61",
+          "primaryContainer": "#74F7E6",
+          "secondary": "#4A635F",
+          "tertiary": "#3F637A",
+          "accentA": "#0FA396",
+          "accentB": "#51D8C7",
+          "accentC": "#79BCE0"
+        },
+        "dark": {
+          "primary": "#53DBCA",
+          "primaryContainer": "#005049",
+          "secondary": "#B0CCC6",
+          "tertiary": "#A7CBE5",
+          "accentA": "#0D8F84",
+          "accentB": "#36C2B0",
+          "accentC": "#5FA2C9"
+        }
+      }
+    },
+    {
+      "name": "Rose Quartz",
+      "hex": "#A64B63",
+      "palette": {
+        "light": {
+          "primary": "#984058",
+          "primaryContainer": "#FFD9E0",
+          "secondary": "#75565E",
+          "tertiary": "#835634",
+          "accentA": "#CC6A84",
+          "accentB": "#F2A3B6",
+          "accentC": "#F0CFA8"
+        },
+        "dark": {
+          "primary": "#FFB1C3",
+          "primaryContainer": "#7A2941",
+          "secondary": "#E4BDC5",
+          "tertiary": "#F0BC94",
+          "accentA": "#B95872",
+          "accentB": "#E290A5",
+          "accentC": "#DFB184"
+        }
+      }
+    },
+    {
+      "name": "Sage Mist",
+      "hex": "#3F6F58",
+      "palette": {
+        "light": {
+          "primary": "#2D6A4F",
+          "primaryContainer": "#B1F1CE",
+          "secondary": "#4E6357",
+          "tertiary": "#7A6136",
+          "accentA": "#4E9472",
+          "accentB": "#89C8A6",
+          "accentC": "#DEC793"
+        },
+        "dark": {
+          "primary": "#95D5B2",
+          "primaryContainer": "#115138",
+          "secondary": "#B4CCB9",
+          "tertiary": "#E9CB97",
+          "accentA": "#3D8462",
+          "accentB": "#73B492",
+          "accentC": "#C8B07C"
+        }
+      }
+    }
+  ],
+  "genres": [
+    "All",
+    "Live Radio",
+    "Lo-Fi",
+    "Hindi",
+    "Indie / Pop",
+    "K-Pop",
+    "Electronic",
+    "House",
+    "Jazz & Acoustic",
+    "Classical",
+    "Ambient"
+  ]
+}
