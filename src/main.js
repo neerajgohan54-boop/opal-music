@@ -7543,10 +7543,19 @@ function enterCinemaMode({ autoFindVideo = false } = {}) {
   state.cinemaMode = true;
   state.cinemaMinimal = false;
   state.ytViewMode = 'video';
+  document.documentElement.style.setProperty('--video-bg', '#05070c');
+  document.documentElement.style.setProperty('--video-aura-a', '14%');
+  document.documentElement.style.setProperty('--video-aura-b', '12%');
+  document.documentElement.style.setProperty('--video-aura-c', '10%');
+  document.documentElement.style.setProperty('--video-bg-img-opacity', '0.10');
   updateHeroUI();
   syncCinemaUI();
   if (state.currentTrack) {
-    extractArtworkPalette(getActiveVisualSource(state.currentTrack), state.currentTrack.seedHex);
+    if (state.currentTrack.source === 'youtube' && typeof window._opalTickVideoColors === 'function') {
+      window._opalTickVideoColors(getCurrentPosition(), getCurrentDuration(), performance.now());
+    } else {
+      extractArtworkPalette(getActiveVisualSource(state.currentTrack), state.currentTrack.seedHex);
+    }
   }
   bumpCinemaIdle();
   if (autoFindVideo && state.currentTrack && state.currentTrack.source !== 'youtube') {
@@ -7556,6 +7565,7 @@ function enterCinemaMode({ autoFindVideo = false } = {}) {
 }
 
 function exitCinemaMode({ showButtons = true, resetSavedVideo = true } = {}) {
+  if (typeof window._opalStopLiveFrameSync === 'function') window._opalStopLiveFrameSync();
   state.cinemaMode = false;
   state.cinemaMinimal = false;
   state.cinemaDrawerOpen = false;
@@ -8782,6 +8792,27 @@ if (inviteCode.length === 6) {
     );
   }
 
+  function applyVideoSceneVars({ baseHex, c1, c2, c3, auraA, auraB, auraC, panelTint, borderMix, bgImgOpacity, frameName, ytId, inVideoVisual }) {
+    const r = document.documentElement.style;
+    r.setProperty('--video-bg', baseHex);
+    r.setProperty('--video-c1', c1);
+    r.setProperty('--video-c2', c2);
+    r.setProperty('--video-c3', c3);
+    r.setProperty('--video-aura-a', `${Math.round(auraA)}%`);
+    r.setProperty('--video-aura-b', `${Math.round(auraB)}%`);
+    r.setProperty('--video-aura-c', `${Math.round(auraC)}%`);
+    r.setProperty('--video-panel-tint', `${Math.round(panelTint)}%`);
+    r.setProperty('--video-border-mix', `${Math.round(borderMix)}%`);
+    r.setProperty('--video-bg-img-opacity', String(bgImgOpacity.toFixed(2)));
+    const metaTheme = $('meta-theme-color');
+    if (metaTheme && inVideoVisual) metaTheme.setAttribute('content', baseHex);
+    const ambientBgCinema = $('cinema-ambient-bg');
+    if (state.cinemaMode && ambientBgCinema && state.gfxTier !== 'low' && frameName && !liveSyncStream) {
+      const nextSrc = `https://i.ytimg.com/vi/${ytId}/${frameName}`;
+      if (ambientBgCinema.getAttribute('src') !== nextSrc) ambientBgCinema.src = nextSrc;
+    }
+  }
+
   function sampleImgPalette(imgUrl, fallbackHex = '#56d6e5') {
     return new Promise((resolve) => {
       const img = new Image();
@@ -8798,35 +8829,52 @@ if (inviteCode.length === 6) {
           g.drawImage(img, 0, sy, nw, sh, 0, 0, 24, 16);
           const px = g.getImageData(0, 0, 24, 16).data;
           const vib = [];
-          let sr = 0, sg = 0, sb = 0, sn = 0;
+          let sr = 0, sg = 0, sb = 0, lumSum = 0, total = 0, darkCount = 0;
           for (let i = 0; i < px.length; i += 4) {
             const r = px[i], gr = px[i + 1], b = px[i + 2];
             const mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
             const sat = mx === 0 ? 0 : (mx - mn) / mx;
-            const lum = (mx + mn) / 510;
-            if (lum > 0.10 && lum < 0.90) {
-              sr += r; sg += gr; sb += b; sn++;
-            }
-            if (lum > 0.13 && lum < 0.88 && sat > 0.14) {
+            const lum = (0.299 * r + 0.587 * gr + 0.114 * b) / 255;
+            // Include dark & black pixels in scene base average so dark videos stay DARK!
+            sr += r; sg += gr; sb += b; lumSum += lum; total++;
+            if (lum < 0.16) darkCount++;
+            if (lum > 0.16 && lum < 0.88 && sat > 0.18) {
               vib.push({ r, g: gr, b, score: sat * sat * (1.15 - Math.abs(lum - 0.50)) });
             }
           }
+          const avgR = total ? Math.round(sr / total) : 8;
+          const avgG = total ? Math.round(sg / total) : 10;
+          const avgB = total ? Math.round(sb / total) : 16;
+          const avgLum = total ? (lumSum / total) : 0.08;
+          const darkFrac = total ? (darkCount / total) : 0.8;
+          // Base background stays true to the scene's actual brightness (black stays black!)
+          const baseHex = rgbToHex(
+            Math.round(avgR * 0.42),
+            Math.round(avgG * 0.42),
+            Math.round(avgB * 0.42)
+          );
+          // Scale aura strength down smoothly for dark/black frames so accents never flood the UI
+          const vividFactor = Math.max(0.18, Math.min(1, (1 - darkFrac * 0.72) * (0.35 + avgLum * 1.45)));
+          const auraA = 8 + vividFactor * 34;
+          const auraB = 6 + vividFactor * 28;
+          const auraC = 5 + vividFactor * 22;
+          const panelTint = 5 + vividFactor * 12;
+          const borderMix = 22 + vividFactor * 28;
+          const bgImgOpacity = avgLum < 0.22 ? 0.08 : Math.min(0.28, 0.10 + avgLum * 0.34);
+
           vib.sort((a, b) => b.score - a.score);
           const picked = [];
           for (const p of vib) {
             if (picked.every((q) => Math.hypot(p.r - q.r, p.g - q.g, p.b - q.b) > 52)) picked.push(p);
             if (picked.length === 3) break;
           }
-          if (!picked.length && sn > 0) {
-            const avg = rgbToHex(Math.round(sr / sn), Math.round(sg / sn), Math.round(sb / sn));
-            return resolve([avg, fallbackHex, '#56d6e5']);
-          }
-          if (!picked.length) return resolve(null);
-          resolve([
-            rgbToHex(picked[0].r, picked[0].g, picked[0].b),
-            picked[1] ? rgbToHex(picked[1].r, picked[1].g, picked[1].b) : fallbackHex,
-            picked[2] ? rgbToHex(picked[2].r, picked[2].g, picked[2].b) : lerpHex(rgbToHex(picked[0].r, picked[0].g, picked[0].b), fallbackHex, 0.5),
-          ]);
+          const avgHex = rgbToHex(avgR, avgG, avgB);
+          // If frame is mostly black/dark, blend accents partially toward cool dark average so they stay tasteful
+          const damp = darkFrac > 0.65 ? 0.42 : 0;
+          const c0 = picked[0] ? lerpHex(rgbToHex(picked[0].r, picked[0].g, picked[0].b), avgHex, damp) : avgHex;
+          const c1 = picked[1] ? lerpHex(rgbToHex(picked[1].r, picked[1].g, picked[1].b), avgHex, damp) : (darkFrac > 0.65 ? lerpHex(baseHex, c0, 0.5) : fallbackHex);
+          const c2 = picked[2] ? lerpHex(rgbToHex(picked[2].r, picked[2].g, picked[2].b), avgHex, damp) : lerpHex(c0, baseHex, 0.45);
+          resolve({ baseHex, avgLum, auraA, auraB, auraC, panelTint, borderMix, bgImgOpacity, pal: [c0, c1, c2] });
         } catch { resolve(null); }
       };
       img.onerror = () => resolve(null);
@@ -8846,10 +8894,10 @@ if (inviteCode.length === 6) {
     const results = await Promise.all(
       frameUrls.map(async (entry) => ({
         frame: entry.frame,
-        pal: await sampleImgPalette(entry.url, fallbackHex),
+        scene: await sampleImgPalette(entry.url, fallbackHex),
       }))
     );
-    const valid = results.filter((x) => Array.isArray(x.pal) && x.pal.length);
+    const valid = results.filter((x) => x.scene && Array.isArray(x.scene.pal));
     if (valid.length) videoFrameCache.set(ytId, valid);
     return valid;
   }
@@ -8871,6 +8919,174 @@ if (inviteCode.length === 6) {
     } catch { /* ignore */ }
   }
 
+  // ---- Real-Time Live Tab Pixel Sync (reads live YouTube video pixels via 1-click tab capture!) ----
+  let liveSyncStream = null;
+  let liveSyncVideo = null;
+  let liveSyncCanvas = null;
+  let liveSyncTimer = 0;
+  let smoothRgb = {
+    br: 5, bg: 7, bb: 12,
+    r1: 12, g1: 18, b1: 28,
+    r2: 12, g2: 16, b2: 26,
+    r3: 10, g3: 14, b3: 24,
+    lum: 0.08,
+  };
+
+  function updateLiveSyncBtnUI(active) {
+    const btn = $('cinema-live-sync-btn');
+    const lbl = $('cinema-live-sync-label');
+    const ico = $('cinema-live-sync-icon');
+    if (btn) {
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (lbl) lbl.textContent = active ? 'Syncing' : 'Live Sync';
+    if (ico) ico.textContent = active ? 'sync' : 'palette';
+    document.body.classList.toggle('is-live-frame-sync', active);
+  }
+
+  function stopLiveVideoColorSync(silent = false) {
+    if (liveSyncTimer) {
+      window.clearInterval(liveSyncTimer);
+      liveSyncTimer = 0;
+    }
+    if (liveSyncStream) {
+      liveSyncStream.getTracks().forEach((tr) => { try { tr.stop(); } catch { /* ignore */ } });
+      liveSyncStream = null;
+    }
+    if (liveSyncVideo) {
+      try { liveSyncVideo.srcObject = null; } catch { /* ignore */ }
+      liveSyncVideo = null;
+    }
+    updateLiveSyncBtnUI(false);
+    if (!silent) toast('Live video color sync stopped');
+  }
+  window._opalStopLiveFrameSync = () => stopLiveVideoColorSync(true);
+
+  function sampleLiveVideoFrame() {
+    if (!liveSyncVideo || !liveSyncCanvas || liveSyncVideo.readyState < 2) return;
+    const vw = liveSyncVideo.videoWidth;
+    const vh = liveSyncVideo.videoHeight;
+    if (!vw || !vh) return;
+    const wrap = $('yt-frame-wrap');
+    const rect = wrap?.getBoundingClientRect();
+    const winW = Math.max(1, window.innerWidth);
+    const winH = Math.max(1, window.innerHeight);
+
+    // Crop strictly inside the playing YouTube video box (6% inset avoids reading our own UI borders!)
+    let sx = Math.round(vw * 0.10), sy = Math.round(vh * 0.14), sw = Math.round(vw * 0.80), sh = Math.round(vh * 0.72);
+    if (rect && rect.width > 80 && rect.height > 80) {
+      const fx = Math.max(0, rect.left / winW);
+      const fy = Math.max(0, rect.top / winH);
+      const fw = Math.min(1 - fx, rect.width / winW);
+      const fh = Math.min(1 - fy, rect.height / winH);
+      sx = Math.round((fx + fw * 0.06) * vw);
+      sy = Math.round((fy + fh * 0.08) * vh);
+      sw = Math.max(16, Math.round(fw * 0.88 * vw));
+      sh = Math.max(16, Math.round(fh * 0.84 * vh));
+    }
+
+    const g = liveSyncCanvas.getContext('2d', { willReadFrequently: true });
+    if (!g) return;
+    const cw = liveSyncCanvas.width, ch = liveSyncCanvas.height;
+    try {
+      g.drawImage(liveSyncVideo, sx, sy, sw, sh, 0, 0, cw, ch);
+    } catch { return; }
+    const px = g.getImageData(0, 0, cw, ch).data;
+
+    let tr = 0, tg = 0, tb = 0, tn = 0;
+    let lr = 0, lg = 0, lb = 0, ln = 0;
+    let rr = 0, rg = 0, rb = 0, rn = 0;
+    let br = 0, bg = 0, bb = 0, bn = 0;
+    let lumSum = 0;
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        const i = (y * cw + x) * 4;
+        const r = px[i], gr = px[i + 1], b = px[i + 2];
+        tr += r; tg += gr; tb += b; tn++;
+        lumSum += (0.299 * r + 0.587 * gr + 0.114 * b) / 255;
+        if (x < cw * 0.36) { lr += r; lg += gr; lb += b; ln++; }
+        if (x > cw * 0.64) { rr += r; rg += gr; rb += b; rn++; }
+        if (y > ch * 0.62) { br += r; bg += gr; bb += b; bn++; }
+      }
+    }
+    if (!tn) return;
+    const avgLum = lumSum / tn;
+    const a = 0.28; // smooth real-time tracking with zero strobe
+    const mix = (prev, next) => prev + (next - prev) * a;
+    smoothRgb.br = mix(smoothRgb.br, (tr / tn) * 0.55);
+    smoothRgb.bg = mix(smoothRgb.bg, (tg / tn) * 0.55);
+    smoothRgb.bb = mix(smoothRgb.bb, (tb / tn) * 0.55);
+    smoothRgb.r1 = mix(smoothRgb.r1, ln ? lr / ln : tr / tn);
+    smoothRgb.g1 = mix(smoothRgb.g1, ln ? lg / ln : tg / tn);
+    smoothRgb.b1 = mix(smoothRgb.b1, ln ? lb / ln : tb / tn);
+    smoothRgb.r2 = mix(smoothRgb.r2, rn ? rr / rn : tr / tn);
+    smoothRgb.g2 = mix(smoothRgb.g2, rn ? rg / rn : tg / tn);
+    smoothRgb.b2 = mix(smoothRgb.b2, rn ? rb / rn : tb / tn);
+    smoothRgb.r3 = mix(smoothRgb.r3, bn ? br / bn : tr / tn);
+    smoothRgb.g3 = mix(smoothRgb.g3, bn ? bg / bn : tg / tn);
+    smoothRgb.b3 = mix(smoothRgb.b3, bn ? bb / bn : tb / tn);
+    smoothRgb.lum = mix(smoothRgb.lum, avgLum);
+
+    const baseHex = rgbToHex(Math.round(smoothRgb.br), Math.round(smoothRgb.bg), Math.round(smoothRgb.bb));
+    const c1 = rgbToHex(Math.round(smoothRgb.r1), Math.round(smoothRgb.g1), Math.round(smoothRgb.b1));
+    const c2 = rgbToHex(Math.round(smoothRgb.r2), Math.round(smoothRgb.g2), Math.round(smoothRgb.b2));
+    const c3 = rgbToHex(Math.round(smoothRgb.r3), Math.round(smoothRgb.g3), Math.round(smoothRgb.b3));
+    // Pure black scenes keep aura low so UI literally turns dark/black with the video!
+    const vf = Math.max(0.10, Math.min(1, smoothRgb.lum * 2.1));
+    applyVideoSceneVars({
+      baseHex,
+      c1, c2, c3,
+      auraA: 8 + vf * 48,
+      auraB: 8 + vf * 44,
+      auraC: 6 + vf * 38,
+      panelTint: 6 + vf * 18,
+      borderMix: 20 + vf * 38,
+      bgImgOpacity: 0,
+      frameName: '',
+      ytId: state.currentTrack?.youtubeId || '',
+      inVideoVisual: true,
+    });
+  }
+
+  async function toggleLiveVideoColorSync() {
+    if (liveSyncStream) {
+      stopLiveVideoColorSync(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      toast('Live tab pixel sync needs Chrome/Edge/Brave desktop.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { displaySurface: 'browser', frameRate: { ideal: 10, max: 15 } },
+        audio: false,
+        preferCurrentTab: true,
+        selfBrowserSurface: 'include',
+      });
+      const v = document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.srcObject = stream;
+      await v.play().catch(() => {});
+      const c = document.createElement('canvas');
+      c.width = 24; c.height = 14;
+      liveSyncStream = stream;
+      liveSyncVideo = v;
+      liveSyncCanvas = c;
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => stopLiveVideoColorSync(true));
+      document.body.classList.add('is-video-color-sync');
+      updateLiveSyncBtnUI(true);
+      sampleLiveVideoFrame();
+      liveSyncTimer = window.setInterval(sampleLiveVideoFrame, 125);
+      toast('Live Sync ON — UI now matches every video frame!');
+    } catch {
+      stopLiveVideoColorSync(true);
+    }
+  }
+  $('cinema-live-sync-btn')?.addEventListener('click', toggleLiveVideoColorSync);
+
   let lastAppliedVideoHex = '';
   window._opalTickVideoColors = (pos, dur, nowMs) => {
     const t = state.currentTrack;
@@ -8878,26 +9094,38 @@ if (inviteCode.length === 6) {
     const inVideoVisual = Boolean(
       state.rgbMode && (state.cinemaMode || (state.ytViewMode === 'video' && t?.source === 'youtube'))
     );
-    document.body.classList.toggle('is-video-color-sync', inVideoVisual);
+    document.body.classList.toggle('is-video-color-sync', inVideoVisual || Boolean(liveSyncStream));
     if (!ytId || !/^[A-Za-z0-9_-]{11}$/.test(ytId)) return;
+    // When Live Sync is actively reading real pixels from the playing video, don't overwrite them with thumbnails!
+    if (liveSyncStream) return;
 
-    const applyLiveVideoPal = (pal, frameName) => {
-      if (!pal || !pal.length) return;
-      const sig = `${ytId}|${pal[0]}|${pal[1] || ''}`;
+    const applyScene = (sceneA, sceneB, blendT, frameName) => {
+      if (!sceneA) return;
+      const b = sceneB || sceneA;
+      const f = Math.max(0, Math.min(1, blendT));
+      const baseHex = lerpHex(sceneA.baseHex, b.baseHex, f);
+      const pal = [
+        lerpHex(sceneA.pal[0], b.pal[0], f),
+        lerpHex(sceneA.pal[1] || sceneA.pal[0], b.pal[1] || b.pal[0], f),
+        lerpHex(sceneA.pal[2] || sceneA.pal[0], b.pal[2] || b.pal[0], f),
+      ];
+      const sig = `${ytId}|${baseHex}|${pal[0]}`;
       if (sig === lastAppliedVideoHex && !frameName) return;
       lastAppliedVideoHex = sig;
       applyArtPalette(pal);
-      const r = document.documentElement.style;
-      r.setProperty('--video-c1', pal[0]);
-      r.setProperty('--video-c2', pal[1] || pal[0]);
-      r.setProperty('--video-c3', pal[2] || pal[0]);
-      const metaTheme = $('meta-theme-color');
-      if (metaTheme && inVideoVisual) metaTheme.setAttribute('content', pal[0]);
-      const ambientBgCinema = $('cinema-ambient-bg');
-      if (state.cinemaMode && ambientBgCinema && state.gfxTier !== 'low' && frameName) {
-        const nextSrc = `https://i.ytimg.com/vi/${ytId}/${frameName}`;
-        if (ambientBgCinema.getAttribute('src') !== nextSrc) ambientBgCinema.src = nextSrc;
-      }
+      applyVideoSceneVars({
+        baseHex,
+        c1: pal[0], c2: pal[1], c3: pal[2],
+        auraA: sceneA.auraA + (b.auraA - sceneA.auraA) * f,
+        auraB: sceneA.auraB + (b.auraB - sceneA.auraB) * f,
+        auraC: sceneA.auraC + (b.auraC - sceneA.auraC) * f,
+        panelTint: sceneA.panelTint + (b.panelTint - sceneA.panelTint) * f,
+        borderMix: sceneA.borderMix + (b.borderMix - sceneA.borderMix) * f,
+        bgImgOpacity: sceneA.bgImgOpacity + (b.bgImgOpacity - sceneA.bgImgOpacity) * f,
+        frameName,
+        ytId,
+        inVideoVisual,
+      });
     };
 
     if (ytId !== lastVideoIdLoaded) {
@@ -8905,14 +9133,14 @@ if (inviteCode.length === 6) {
       lastVideoFrameBucket = -1;
       lastAppliedVideoHex = '';
       ensureVideoFramePalettes(ytId, t.seedHex || '#56d6e5').then((entries) => {
-        if (lastVideoIdLoaded === ytId && entries?.length && (inVideoVisual || (state.rgbMode && (state.browserTheme === 'auto' || !state.browserTheme) && !state.manualThemeLock))) {
+        if (lastVideoIdLoaded === ytId && entries?.length && !liveSyncStream && (inVideoVisual || (state.rgbMode && (state.browserTheme === 'auto' || !state.browserTheme) && !state.manualThemeLock))) {
           lastVideoFrameBucket = 0;
-          applyLiveVideoPal(entries[0].pal, entries[0].frame);
+          applyScene(entries[0].scene, entries[0].scene, 0, entries[0].frame);
         }
       });
       loadCinemaVideoSuggestions(t);
     }
-    if (nowMs - lastVideoColorTick < 1200) return;
+    if (nowMs - lastVideoColorTick < 900) return;
     lastVideoColorTick = nowMs;
     if (!state.rgbMode) return;
     const entries = videoFrameCache.get(ytId);
@@ -8920,22 +9148,14 @@ if (inviteCode.length === 6) {
     const allowMorph = inVideoVisual || ((state.browserTheme === 'auto' || !state.browserTheme) && !state.manualThemeLock);
     if (!allowMorph) return;
 
-    // Smoothly blend UI colors across real sampled video frames as playback progresses (no pulsing/strobe)
     const frac = dur > 10 ? Math.max(0, Math.min(0.9999, pos / dur)) : ((nowMs / 24000) % 1);
     const scaled = frac * entries.length;
     const idxA = Math.floor(scaled) % entries.length;
     const idxB = (idxA + 1) % entries.length;
     const blendT = entries.length > 1 ? (scaled - Math.floor(scaled)) : 0;
-    const palA = entries[idxA].pal;
-    const palB = entries[idxB].pal;
-    const blended = [
-      lerpHex(palA[0], palB[0], blendT),
-      lerpHex(palA[1] || palA[0], palB[1] || palB[0], blendT),
-      lerpHex(palA[2] || palA[0], palB[2] || palB[0], blendT),
-    ];
     const frameChange = idxA !== lastVideoFrameBucket ? entries[idxA].frame : '';
     lastVideoFrameBucket = idxA;
-    applyLiveVideoPal(blended, frameChange);
+    applyScene(entries[idxA].scene, entries[idxB].scene, blendT, frameChange);
   };
 
   // Interactive pointer-reactive 3D tilt inside Video Cinema stage & Premium holo rings
