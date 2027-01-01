@@ -1,0 +1,14 @@
+[package]
+name = "opal-web"
+version = "2.0.0"
+edition = "2021"
+description = "Opal Music Rust/Wasm browser controller"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

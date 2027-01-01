@@ -1,0 +1,20 @@
+[workspace]
+members = ["rust/web"]
+resolver = "2"
+
+[package]
+name = "opal-music"
+version = "2.0.0"
+edition = "2021"
+description = "Opal Music — Rust server and Rust/Wasm music client"
+license = "MIT"
+
+[[bin]]
+name = "opal-server"
+path = "rust/server/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
